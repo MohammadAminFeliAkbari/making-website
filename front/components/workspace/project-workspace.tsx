@@ -132,9 +132,8 @@ export function ProjectWorkspace({
         <div className="workspace-project-name"><strong>{project.name}</strong><span>Website workspace</span></div>
         <div className="workspace-project-status"><span>Project <Status status={project.status}/></span><span>Generation <Status status={generationStatus(jobs)}/></span><span>Build <Status status={project.buildStatus}/></span><span>Runtime <Status status={project.runtimeStatus}/></span></div>
         <div className="workspace-header-actions">
-          <button className="secondary compact workspace-download-button" disabled={downloadBusy} onClick={onDownload} title="دانلود فایل‌های سورس پروژه به‌صورت ZIP" aria-label="دانلود پروژه">
+          <button className="secondary compact workspace-download-button" disabled={downloadBusy} onClick={onDownload} title="download ZIP project" aria-label="">
             {downloadBusy ? <LoaderCircle className="spin" size={15}/> : <Download size={15}/>}
-            <span>دانلود پروژه</span>
           </button>
           <button className="secondary compact workspace-build-button" disabled={actionBusy || busy || buildInProgress} onClick={() => void action('build')} title="Install dependencies and run preview" aria-label="Build"><Code2 size={15}/> Build</button>
           {project.runtimeStatus === 'RUNNING'
@@ -177,7 +176,10 @@ export function ProjectWorkspace({
                   <p>{generationMessage(job, project)}</p>
                   <div className="message-progress"><Status status={job.status}/>{job.status === 'QUEUED' || job.status === 'RUNNING' ? <LoaderCircle className="spin" size={14}/> : job.status === 'COMPLETED' ? <Check size={14}/> : null}</div>
                   {job.stderr && <details className="inline-output"><summary>Generation details</summary><pre>{safeLog(job.stderr)}</pre></details>}
-                  {job.stdout && <details className="inline-output"><summary>Generation output</summary><pre>{safeLog(job.stdout)}</pre></details>}
+                  {job.stdout && <section className="generation-result" aria-label="Generation result">
+                    <span>What changed</span>
+                    <pre>{safeLog(job.stdout)}</pre>
+                  </section>}
                   <time>{job.completedAt ? formatTime(job.completedAt) : formatTime(job.createdAt)}</time>
                 </div>
               </article>;
