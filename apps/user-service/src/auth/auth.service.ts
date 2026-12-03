@@ -9,6 +9,7 @@ import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'node:crypto';
 import { AuthenticatedUser } from '../../../../libs/auth/src/authenticated-user';
 import { createEvent } from '../../../../libs/common/src/contracts/create-event';
+import { EventTypes } from '../../../../libs/common/src/contracts/event.contract';
 import { EventBusService } from '../../../../libs/messaging/src/rabbitmq-event-bus.service';
 import { PrismaService } from '../../../../libs/database/src/prisma.service';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
@@ -41,14 +42,22 @@ export class AuthService {
         select: { id: true, email: true, createdAt: true, updatedAt: true },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('An account with this email already exists');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'An account with this email already exists',
+        );
       }
       throw error;
     }
 
     await this.events.publish(
-      createEvent('user.registered', { userId: user.id, email: user.email }),
+      createEvent(EventTypes.userCreated, {
+        userId: user.id,
+        email: user.email,
+      }),
     );
     return { accessToken: await this.signToken(user), user };
   }
@@ -82,6 +91,10 @@ export class AuthService {
   }
 
   private signToken(user: Pick<SafeUser, 'id' | 'email'>): Promise<string> {
-    return this.jwt.signAsync({ sub: user.id, email: user.email, jti: randomUUID() });
+    return this.jwt.signAsync({
+      sub: user.id,
+      email: user.email,
+      jti: randomUUID(),
+    });
   }
 }

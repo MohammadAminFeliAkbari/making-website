@@ -5,10 +5,11 @@ import { ProjectsService } from './projects.service';
 import { ProjectEventsConsumer } from './project-events.consumer';
 import { ProjectBuildService } from './project-build.service';
 import { ProjectDownloadService } from './project-download.service';
+import { BillingEligibilityService } from './billing-eligibility.service';
 
 @Module({
   imports: [AuthModule],
   controllers: [ProjectsController],
-  providers: [ProjectsService, ProjectEventsConsumer, ProjectBuildService, ProjectDownloadService],
+  providers: [ProjectsService, ProjectEventsConsumer, ProjectBuildService, ProjectDownloadService, BillingEligibilityService],
 })
 export class ProjectsModule {}

@@ -50,3 +50,4 @@
 @media (max-width: 760px) {
   .workspace-header-actions { margin-inline-start: 0; }
 }
+.workspace-credit-empty { margin-bottom: 7px; }

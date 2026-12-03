@@ -9,6 +9,13 @@ import { createEvent } from '../../../../libs/common/src/contracts/create-event'
 import { PrismaService } from '../../../../libs/database/src/prisma.service';
 
 type RequestPayload = { generationId: string; projectId: string; userId: string; prompt: string; folderName: string };
+type TokenUsage = { inputTokens: number; outputTokens: number; cachedInputTokens: number | null; totalTokens: number; tokensUsed: number };
+export function extractTokensUsed(output: string): number | null {
+  const match = output.match(/tokens\s+used\s*[:=\-]?\s*([\d,]+)/i);
+  if (!match) return null;
+  const tokensUsed = Number.parseInt(match[1].replaceAll(',', ''), 10);
+  return Number.isSafeInteger(tokensUsed) && tokensUsed >= 0 ? tokensUsed : null;
+}
 const selection = { id: true, projectId: true, userId: true, prompt: true, status: true, stdout: true, stderr: true, exitCode: true, startedAt: true, completedAt: true, createdAt: true, updatedAt: true } as const;
 
 @Injectable()
@@ -84,6 +91,47 @@ export class GenerationService implements OnModuleDestroy {
     const status = succeeded ? GenerationJobStatus.COMPLETED : GenerationJobStatus.FAILED;
     await this.prisma.generationJob.update({ where: { id: payload.generationId }, data: { status, stdout, stderr, exitCode, startedAt, completedAt } });
     await this.events.publish(createEvent(succeeded ? EventTypes.generationCompleted : EventTypes.generationFailed, { generationId: payload.generationId, projectId: payload.projectId, userId: payload.userId, status, exitCode, startedAt: startedAt.toISOString(), completedAt: completedAt.toISOString() }));
+    const usage = this.extractTokenUsage(stdout, stderr);
+    await this.events.publish(createEvent(EventTypes.generationUsage, {
+      generationId: payload.generationId,
+      userId: payload.userId,
+      provider: this.config.get<string>('AI_PROVIDER', 'gapcode'),
+      model: this.config.get<string>('AI_MODEL', 'unknown'),
+      inputTokens: usage?.inputTokens ?? null,
+      outputTokens: usage?.outputTokens ?? null,
+      cachedInputTokens: usage?.cachedInputTokens ?? null,
+      totalTokens: usage?.totalTokens ?? null,
+      tokensUsed: usage?.tokensUsed ?? null,
+      status,
+    }));
     this.logger.log(`Generation ${payload.generationId} finished with ${status}`);
+  }
+
+  private extractTokenUsage(stdout: string | null, stderr: string | null): TokenUsage | null {
+    const output = `${stdout ?? ''}\n${stderr ?? ''}`;
+    const tokensUsed = extractTokensUsed(output);
+
+    for (const line of output.split('\n')) {
+      try {
+        const parsed = JSON.parse(line) as Record<string, unknown>;
+        const candidate = (parsed.usage ?? parsed.tokenUsage ?? parsed) as Record<string, unknown>;
+        const inputTokens = this.integer(candidate.inputTokens ?? candidate.prompt_tokens);
+        const outputTokens = this.integer(candidate.outputTokens ?? candidate.completion_tokens);
+        const totalTokens = this.integer(candidate.totalTokens ?? candidate.total_tokens);
+        if (inputTokens === null || outputTokens === null || totalTokens === null) continue;
+        const cachedInputTokens = this.integer(candidate.cachedInputTokens ?? candidate.cached_input_tokens);
+        return { inputTokens, outputTokens, cachedInputTokens, totalTokens, tokensUsed: tokensUsed ?? totalTokens };
+      } catch {
+        // GapCode output is normally free-form text; only structured usage is trusted.
+      }
+    }
+    if (tokensUsed !== null) {
+      return { inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, totalTokens: tokensUsed, tokensUsed };
+    }
+    return null;
+  }
+
+  private integer(value: unknown): number | null {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null;
   }
 }

@@ -1,6 +1,6 @@
 # Website Builder Backend
 
-NestJS monorepo with separate user, project manager, and AI generation services. The user service provides password-based registration, login, JWT authentication, and profile retrieval.
+NestJS monorepo with separate user, project manager, AI generation, and billing services. The user service provides password-based registration, login, JWT authentication, and profile retrieval. Billing has its own Prisma schema/client while using the existing PostgreSQL instance.
 
 ## Local setup
 
@@ -18,6 +18,7 @@ The Compose PostgreSQL container listens on host port `5000` (`5000:5432`). Set 
 
 ```env
 DATABASE_URL=postgresql://website_builder:website_builder@localhost:5000/website_builder
+BILLING_DATABASE_URL=postgresql://website_builder:website_builder@localhost:5000/website_builder
 JWT_SECRET=use-a-long-random-secret
 JWT_EXPIRES_IN=1h
 USER_SERVICE_PORT=3001
@@ -27,7 +28,13 @@ STARTER_TEMPLATE_PATH=./templates/sample-fronted
 PREVIEW_BASE_URL=http://localhost
 ```
 
+Billing uses the same PostgreSQL instance on host port `5000`; it does not require another PostgreSQL container. Generate and deploy its isolated Prisma schema with `npm run db:generate:billing` and `npm run db:migrate:billing:deploy`. Start it with `npm run start:billing-service:dev`; its default port is `3004`.
+
+Project Manager checks Billing synchronously before publishing a generation request and fails closed if Billing is unavailable or the wallet balance is not positive. AI Generation publishes a usage event after each execution. GapCode's `tokens used` output is converted with `floor(tokensUsed / 1000)`. If GapCode does not report usage, Billing logs the limitation and does not fabricate a charge.
+
 The Compose PostgreSQL host port is `5000`; RabbitMQ uses `5672`. Replace the development JWT secret in `.env`. Set `RABBITMQ_CONSUMER_ENABLED=true` to enable the project and generation event consumers. Ensure the `gapcode` executable is on `PATH` for AI generation.
+
+Billing user endpoints require a bearer token and derive the user ID from JWT claims: `GET /api/wallet/me` returns the balance and `GET /api/wallet/me/transactions?page=1&pageSize=20` returns paginated ledger history. Administrators configured in the comma-separated `ADMIN_EMAILS` environment variable may use `POST /api/wallet/admin/adjust` with `{ "userId", "amount", "reason" }`; every adjustment is recorded atomically as an immutable ledger entry.
 
 Start each backend service in its own terminal from the repository root:
 
@@ -35,9 +42,10 @@ Start each backend service in its own terminal from the repository root:
 npm run start:user-service:dev
 npm run start:project-manager:dev
 npm run start:ai-generation:dev
+npm run start:billing-service:dev
 ```
 
-Or run all three with `npm run start:all`. Start the Next.js frontend in another terminal:
+Or run all four with `npm run start:all`. Start the Next.js frontend in another terminal:
 
 ```bash
 cd front

@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("BILLING_DATABASE_URL")
+}
+
+enum CreditTransactionType {
+  SIGNUP_BONUS
+  GENERATION_USAGE
+  ADMIN_ADJUSTMENT
+}
+
+enum AIUsageStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model Wallet {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  balance   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model CreditTransaction {
+  idempotencyKey String                @unique
+  id             String                @id @default(uuid()) @db.Uuid
+  userId         String                @db.Uuid
+  generationId   String?               @db.Uuid
+  amount         Int
+  type           CreditTransactionType
+  description    String
+  createdAt      DateTime              @default(now())
+
+  @@index([userId, createdAt])
+  @@index([generationId])
+  @@index([type, createdAt])
+}
+
+model AIUsage {
+  id                String        @id @default(uuid()) @db.Uuid
+  generationId      String        @unique @db.Uuid
+  userId            String        @db.Uuid
+  provider          String
+  model             String
+  inputTokens       Int
+  outputTokens      Int
+  cachedInputTokens Int           @default(0)
+  totalTokens       Int
+  costUsd           Decimal       @db.Decimal(18, 8)
+  chargedCredits    Int
+  pricingVersion    String
+  status            AIUsageStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+
+  @@index([userId, createdAt])
+  @@index([provider, model, pricingVersion])
+  @@index([status, createdAt])
+}
+
+model ModelPricing {
+  id                    String  @id @default(uuid()) @db.Uuid
+  provider              String
+  model                 String
+  inputTokenPrice       Decimal @db.Decimal(18, 10)
+  outputTokenPrice      Decimal @db.Decimal(18, 10)
+  cachedInputTokenPrice Decimal @db.Decimal(18, 10)
+  creditConversionRate  Decimal @db.Decimal(18, 8)
+  pricingVersion        String
+
+  @@unique([provider, model, pricingVersion])
+  @@index([provider, model])
+}

@@ -26,6 +26,9 @@ import {
   projectsApi,
   tokenStore,
   User,
+  walletApi,
+  Wallet,
+  CreditTransaction,
 } from '@/lib/api';
 import { ProjectWorkspace } from '@/components/workspace/project-workspace';
 
@@ -41,6 +44,8 @@ export function BuilderApp({
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
   const [jobs, setJobs] = useState<Generation[]>([]);
+  const [wallet, setWallet] = useState<Wallet>({ balance: 0 });
+  const [transactions, setTransactions] = useState<CreditTransaction[]>([]);
   const [busy, setBusy] = useState(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
   const [error, setError] = useState('');
@@ -58,9 +63,16 @@ export function BuilderApp({
   } | null>(null);
 
   const refresh = useCallback(async () => {
-    const [me, list] = await Promise.all([authApi.me(), projectsApi.list()]);
+    const [me, list, currentWallet, transactionPage] = await Promise.all([
+      authApi.me(),
+      projectsApi.list(),
+      walletApi.me(),
+      walletApi.transactions(1, 8),
+    ]);
     setUser(me);
     setProjects(list);
+    setWallet(currentWallet);
+    setTransactions(transactionPage.transactions);
     if (projectId) {
       const [item, history, runtime, projectLogs] = await Promise.all([
         projectsApi.get(projectId),
@@ -95,15 +107,17 @@ export function BuilderApp({
       return;
     const timer = window.setInterval(async () => {
       try {
-        const [list, item, runtime, projectLogs] = await Promise.all([
+        const [list, item, runtime, projectLogs, currentWallet] = await Promise.all([
           generationsApi.list(projectId),
           projectsApi.get(projectId),
           projectsApi.preview(projectId),
           projectsApi.logs(projectId),
+          walletApi.me(),
         ]);
         setJobs(list);
         setProject({ ...item, ...runtime });
         setLogs(projectLogs);
+        setWallet(currentWallet);
       } catch (e) {
         setError((e as Error).message);
       }
@@ -154,6 +168,7 @@ export function BuilderApp({
   }
   async function submitPrompt(text: string) {
     if (!project || busy || !text.trim()) throw new Error('ابتدا درخواست خود را وارد کنید.');
+    if (wallet.balance <= 0) throw new Error('اعتبار کافی برای شروع تولید وجود ندارد.');
     setBusy(true);
     setError('');
     try {
@@ -433,6 +448,9 @@ export function BuilderApp({
             <b>{project ? project.name : 'نمای کلی'}</b>
           </div>
           <div className="top-actions">
+            <span className={`credit-topbar ${wallet.balance <= 0 ? 'credit-topbar-empty' : ''}`}>
+              اعتبار: {wallet.balance.toLocaleString('fa-IR')}
+            </span>
             <button className="help-button">
               <CircleHelp size={16} />
               مرکز راهنما
@@ -455,6 +473,7 @@ export function BuilderApp({
             logs={logs}
             busy={busy}
             downloadBusy={downloadBusy}
+            walletBalance={wallet.balance}
             onGenerate={submitPrompt}
             onAction={projectAction}
             onRefresh={() => refresh().catch((e) => setError(e.message))}
@@ -515,6 +534,25 @@ export function BuilderApp({
                 </span>
               </div>
             </div>
+            <section className="billing-panel" aria-labelledby="billing-heading">
+              <div className="billing-summary">
+                <span className="eyebrow" id="billing-heading">اعتبار حساب</span>
+                <strong>{wallet.balance.toLocaleString('fa-IR')}</strong>
+                <small>اعتبار قابل استفاده برای تولید وب‌سایت</small>
+              </div>
+              <div className="billing-history">
+                <div className="billing-history-heading">
+                  <span className="eyebrow">تاریخچه تراکنش‌ها</span>
+                  <span>{transactions.length.toLocaleString('fa-IR')} تراکنش اخیر</span>
+                </div>
+                {transactions.length === 0 ? <p>هنوز تراکنشی ثبت نشده است.</p> : transactions.map((transaction) => (
+                  <div className="billing-transaction" key={transaction.id}>
+                    <span><b>{transaction.description}</b><small>{new Date(transaction.createdAt).toLocaleDateString('fa-IR')}</small></span>
+                    <strong className={transaction.amount >= 0 ? 'credit-positive' : 'credit-negative'}>{transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString('fa-IR')}</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
             <div className="list-header">
               <div>
                 <span className="eyebrow">فضای کاری شما</span>

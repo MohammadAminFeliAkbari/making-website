@@ -11,6 +11,7 @@ import { createEvent } from '../../../../libs/common/src/contracts/create-event'
 import { EventTypes } from '../../../../libs/common/src/contracts/event.contract';
 import { EventBusService } from '../../../../libs/messaging/src/rabbitmq-event-bus.service';
 import { ProjectBuildService } from './project-build.service';
+import { BillingEligibilityService } from './billing-eligibility.service';
 
 const execFileAsync = promisify(execFile);
 const safeProjectSelect = { id: true, name: true, folderName: true, status: true, buildStatus: true, runtimeStatus: true, previewPort: true, previewUrl: true, buildStartedAt: true, buildCompletedAt: true, runtimeStartedAt: true, lastBuildError: true, createdAt: true, updatedAt: true } as const;
@@ -22,6 +23,7 @@ export class ProjectsService {
     private readonly config: ConfigService,
     private readonly events: EventBusService,
     private readonly buildRuntime: ProjectBuildService,
+    private readonly billing: BillingEligibilityService,
   ) {}
 
   async create(userId: string, name: string) {
@@ -86,6 +88,7 @@ export class ProjectsService {
   async generate(userId: string, id: string, prompt: string) {
     const project = await this.prisma.project.findFirst({ where: { id, owner: { is: { userId } } }, select: safeProjectSelect });
     if (!project) throw new NotFoundException('Project not found');
+    await this.billing.assertEligible(userId);
     const generationId = randomUUID();
     await this.events.publish(createEvent(EventTypes.generationRequested, {
       generationId, projectId: id, userId, prompt: prompt.trim(), folderName: project.folderName,

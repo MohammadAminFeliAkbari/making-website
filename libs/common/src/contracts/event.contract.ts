@@ -15,6 +15,7 @@ export const EventTypes = {
   generationStarted: 'generation.started',
   generationCompleted: 'generation.completed',
   generationFailed: 'generation.failed',
+  generationUsage: 'ai.generation.usage.v1',
 } as const;
 
 export type EventType = (typeof EventTypes)[keyof typeof EventTypes];

@@ -16,7 +16,7 @@ Open `http://localhost:3000`. The backend services should be running on ports 30
 
 The User Service returns a JWT in its JSON response and does not set a secure cookie. The frontend keeps it in `sessionStorage` for the current browser tab, attaches it as a bearer token, and clears it on 401/logout. Calls are proxied to `/api/auth/*`, `/api/projects/*`, and `/api/generations/*` through `next.config.ts`.
 
-The UI uses the implemented endpoints: auth register/login/me; project list/create/get/generate; and generation list/get. Generation status is polled while jobs are queued or running. API errors are shown in the page.
+The UI uses the implemented endpoints: auth register/login/me; project list/create/get/generate; generation list/get; and billing wallet balance/transaction history. Generation status and the wallet balance are polled while jobs are queued or running. API errors are shown in the page, including an insufficient-credit message that disables new generation requests.
 
 ## Known backend limitations
 

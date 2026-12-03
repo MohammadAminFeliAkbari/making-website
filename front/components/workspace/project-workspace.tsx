@@ -24,7 +24,7 @@ type LocalRequest = { generationId: string; prompt: string; createdAt: string };
 type Viewport = 'desktop' | 'tablet' | 'mobile';
 
 export function ProjectWorkspace({
-  project, jobs, logs, busy, downloadBusy, onGenerate, onAction, onRefresh, onDownload,
+  project, jobs, logs, busy, downloadBusy, onGenerate, onAction, onRefresh, onDownload, walletBalance,
 }: {
   project: Project;
   jobs: Generation[];
@@ -35,6 +35,7 @@ export function ProjectWorkspace({
   onAction: (action: 'build' | 'start' | 'stop' | 'restart') => Promise<void>;
   onRefresh: () => void;
   onDownload: () => void;
+  walletBalance: number;
 }) {
   const [prompt, setPrompt] = useState('');
   const [localRequests, setLocalRequests] = useState<LocalRequest[]>([]);
@@ -66,7 +67,7 @@ export function ProjectWorkspace({
     project.buildStatus === 'INSTALLING' ||
     project.buildStatus === 'BUILDING';
 
-  const canSubmit = Boolean(prompt.trim()) && !busy && !requesting && !activeGeneration;
+  const canSubmit = Boolean(prompt.trim()) && walletBalance > 0 && !busy && !requesting && !activeGeneration;
 
   useEffect(() => {
     conversationRef.current?.scrollTo({
@@ -526,6 +527,12 @@ export function ProjectWorkspace({
 
           {/* کادر ارسال پیام */}
           <form className="workspace-composer" onSubmit={submit}>
+
+            {walletBalance <= 0 && (
+              <div className="workspace-inline-error" role="alert">
+                اعتبار شما تمام شده است. برای شروع تولید جدید، ابتدا اعتبار حساب را افزایش دهید.
+              </div>
+            )}
 
             {requestError && (
               <div className="workspace-inline-error" role="alert">

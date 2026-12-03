@@ -15,7 +15,12 @@ describe('AuthService', () => {
     updatedAt: new Date('2025-01-01T00:00:00.000Z'),
   };
   let service: AuthService;
-  let prisma: { user: { create: ReturnType<typeof vi.fn>; findUnique: ReturnType<typeof vi.fn> } };
+  let prisma: {
+    user: {
+      create: ReturnType<typeof vi.fn>;
+      findUnique: ReturnType<typeof vi.fn>;
+    };
+  };
   let jwt: { signAsync: ReturnType<typeof vi.fn> };
   let events: { publish: ReturnType<typeof vi.fn> };
 
@@ -30,20 +35,31 @@ describe('AuthService', () => {
     );
   });
 
-  it('hashes passwords, returns a safe user and publishes registration', async () => {
+  it('hashes passwords, returns a safe user and publishes user creation', async () => {
     const { passwordHash: _passwordHash, ...safeUser } = user;
     prisma.user.create.mockResolvedValueOnce(safeUser);
 
-    const result = await service.register({ email: ' PERSON@Example.com ', password: 'password123' });
+    const result = await service.register({
+      email: ' PERSON@Example.com ',
+      password: 'password123',
+    });
 
     expect(prisma.user.create).toHaveBeenCalledWith({
       data: { email: 'person@example.com', passwordHash: expect.any(String) },
       select: { id: true, email: true, createdAt: true, updatedAt: true },
     });
     expect(result.user).not.toHaveProperty('passwordHash');
-    expect(await bcrypt.compare('password123', prisma.user.create.mock.calls[0][0].data.passwordHash)).toBe(true);
+    expect(
+      await bcrypt.compare(
+        'password123',
+        prisma.user.create.mock.calls[0][0].data.passwordHash,
+      ),
+    ).toBe(true);
     expect(events.publish).toHaveBeenCalledWith(
-      expect.objectContaining({ eventType: 'user.registered', payload: { userId: user.id, email: user.email } }),
+      expect.objectContaining({
+        eventType: 'users.user.created.v1',
+        payload: { userId: user.id, email: user.email },
+      }),
     );
   });
 
@@ -54,7 +70,9 @@ describe('AuthService', () => {
         clientVersion: 'test',
       }),
     );
-    await expect(service.register({ email: user.email, password: 'password123' })).rejects.toMatchObject({
+    await expect(
+      service.register({ email: user.email, password: 'password123' }),
+    ).rejects.toMatchObject({
       status: 409,
     });
   });
@@ -63,20 +81,26 @@ describe('AuthService', () => {
     prisma.user.findUnique.mockResolvedValueOnce(user);
     user.passwordHash = await bcrypt.hash('password123', 4);
 
-    const result = await service.login({ email: ' PERSON@Example.com ', password: 'password123' });
+    const result = await service.login({
+      email: ' PERSON@Example.com ',
+      password: 'password123',
+    });
 
     expect(result.accessToken).toBe('signed.jwt');
     expect(result.user).not.toHaveProperty('passwordHash');
     expect(events.publish).toHaveBeenCalledWith(
-      expect.objectContaining({ eventType: 'user.logged_in', payload: { userId: user.id, email: user.email } }),
+      expect.objectContaining({
+        eventType: 'user.logged_in',
+        payload: { userId: user.id, email: user.email },
+      }),
     );
   });
 
   it('uses the same unauthorized response for an unknown email and an incorrect password', async () => {
     prisma.user.findUnique.mockResolvedValueOnce(user);
     user.passwordHash = await bcrypt.hash('correct-password', 4);
-    await expect(service.login({ email: user.email, password: 'wrong-pass' })).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.login({ email: user.email, password: 'wrong-pass' }),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });
