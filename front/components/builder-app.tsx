@@ -153,7 +153,7 @@ export function BuilderApp({
     }
   }
   async function submitPrompt(text: string) {
-    if (!project || busy || !text.trim()) throw new Error('Enter a request first.');
+    if (!project || busy || !text.trim()) throw new Error('ابتدا درخواست خود را وارد کنید.');
     setBusy(true);
     setError('');
     try {
@@ -221,7 +221,7 @@ export function BuilderApp({
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError((e as Error).message || 'Could not download this project.');
+      setError((e as Error).message || 'دانلود این پروژه ممکن نیست.');
     } finally {
       setDownloadBusy(false);
     }
@@ -233,7 +233,7 @@ export function BuilderApp({
 
   if (authMode)
     return (
-      <main className="auth-shell">
+      <main className="auth-shell" dir="rtl">
         <div className="auth-art">
           <Link href="/" className="brand light">
             <span className="brand-mark">
@@ -243,15 +243,15 @@ export function BuilderApp({
           </Link>
           <div className="art-copy">
             <span className="eyebrow light-eyebrow">
-              <i /> YOUR NEXT IDEA STARTS HERE
+              <i /> ایده بعدی شما از اینجا شروع می‌شود
             </span>
             <h1>
-              Build something
+              چیزی شگفت‌انگیز
               <br />
-              <em>remarkable.</em>
+              <em>خلق کنید.</em>
             </h1>
             <p>
-              Turn a clear idea into a website that feels unmistakably yours.
+              یک ایده روشن را به وب‌سایتی تبدیل کنید که کاملاً متعلق به شماست.
             </p>
           </div>
           <div className="art-card">
@@ -267,54 +267,56 @@ export function BuilderApp({
               <div className="art-button" />
             </div>
             <span className="art-caption">
-              A little imagination goes a long way.
+              کمی خیال‌پردازی، راه زیادی می‌سازد.
             </span>
           </div>
           <span className="art-foot">
-            DESIGNED FOR WHAT’S NEXT <span>© 2025 FORMA</span>
+            برای آینده طراحی شده <span>© ۲۰۲۵ FORMA</span>
           </span>
         </div>
         <div className="auth-form-side">
           <div className="auth-top">
-            <span>Already have a workspace?</span>
+            <span>از قبل فضای کاری دارید؟</span>
             <Link
               href={authMode === 'login' ? '/auth/register' : '/auth/login'}
               className="text-link"
             >
-              {authMode === 'login' ? 'Create account' : 'Sign in'}{' '}
+              {authMode === 'login' ? 'ساخت حساب' : 'ورود'}{' '}
               <ArrowUpRight size={15} />
             </Link>
           </div>
           <form className="auth-card" onSubmit={authenticate}>
             <span className="eyebrow">
-              {authMode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}
+              {authMode === 'login' ? 'خوش آمدید' : 'شروع کنید'}
             </span>
             <h2>
               {authMode === 'login'
-                ? 'Sign in to Forma'
-                : 'Create your account'}
+                ? 'ورود به Forma'
+                : 'حساب خود را بسازید'}
             </h2>
             <p className="muted">
               {authMode === 'login'
-                ? 'Pick up where your creativity left off.'
-                : 'Your next great website is a few clicks away.'}
+                ? 'از جایی که خلاقیتتان متوقف شد ادامه دهید.'
+                : 'وب‌سایت حرفه‌ای بعدی شما فقط چند کلیک فاصله دارد.'}
             </p>
             <label>
-              Email address
+              ایمیل
               <input
                 name="email"
                 type="email"
+                dir="ltr"
                 placeholder="you@example.com"
                 autoComplete="email"
                 required
               />
             </label>
             <label>
-              Password
+              رمز عبور
               <input
                 name="password"
                 type="password"
-                placeholder="At least 8 characters"
+                dir="ltr"
+                placeholder="حداقل ۸ نویسه"
                 minLength={8}
                 autoComplete={
                   authMode === 'login' ? 'current-password' : 'new-password'
@@ -327,21 +329,20 @@ export function BuilderApp({
               {busy ? (
                 <LoaderCircle className="spin" size={17} />
               ) : authMode === 'login' ? (
-                'Sign in'
+                'ورود'
               ) : (
-                'Create account'
+                'ساخت حساب'
               )}
               <ArrowUpRight size={16} />
             </button>
             <small>
-              By continuing, you agree to our Terms of Service and Privacy
-              Policy.
+              با ادامه دادن، با شرایط استفاده و سیاست حفظ حریم خصوصی ما موافقت می‌کنید.
             </small>
           </form>
           <div className="auth-bottom">
-            <span>Thoughtfully made for makers.</span>
+            <span>با دقت برای سازندگان ساخته شده است.</span>
             <span>
-              NEED HELP? <a href="mailto:hello@forma.studio">CONTACT US</a>
+              کمکی لازم دارید؟ <a href="mailto:hello@forma.studio">تماس با ما</a>
             </span>
           </div>
         </div>
@@ -358,7 +359,7 @@ export function BuilderApp({
           forma
         </div>
         <LoaderCircle className="spin" />
-        Preparing your workspace…
+        در حال آماده‌سازی فضای کاری…
       </main>
     );
   const initials = user.email.slice(0, 2).toUpperCase();
@@ -367,7 +368,7 @@ export function BuilderApp({
   );
 
   return (
-    <main className={`app-shell ${projectId ? 'workspace-app-shell' : ''}`}>
+    <main className={`app-shell ${projectId ? 'workspace-app-shell' : ''}`} dir="rtl">
       <aside className="sidebar">
         <Link href="/" className="brand">
           <span className="brand-mark">
@@ -378,22 +379,22 @@ export function BuilderApp({
         <div className="workspace-switch">
           <span className="workspace-icon">{initials}</span>
           <span>
-            <b>Personal workspace</b>
-            <small>Free plan</small>
+            <b>فضای کاری شخصی</b>
+            <small>طرح رایگان</small>
           </span>
           <ChevronDown size={15} />
         </div>
-        <div className="side-label">WORKSPACE</div>
+        <div className="side-label">فضای کاری</div>
         <Link href="/dashboard" className="nav-item active">
           <LayoutDashboard size={17} />
-          Overview
+          نمای کلی
         </Link>
         <button className="nav-item" onClick={() => setModal(true)}>
           <FilePlus2 size={17} />
-          Projects<kbd>⌘ K</kbd>
+          پروژه‌ها<kbd>⌘ K</kbd>
         </button>
         <div className="side-label space-top">
-          YOUR PROJECTS <span>{projects.length}</span>
+          پروژه‌های شما <span>{formatNumber(projects.length)}</span>
         </div>
         <div className="project-nav">
           {projects.slice(0, 6).map((p) => (
@@ -410,7 +411,7 @@ export function BuilderApp({
         <div className="sidebar-bottom">
           <button className="nav-item">
             <CircleHelp size={17} />
-            Help & support
+            راهنما و پشتیبانی
           </button>
           <div className="profile-row">
             <span className="avatar">{initials}</span>
@@ -418,7 +419,7 @@ export function BuilderApp({
               <b>{user.email.split('@')[0]}</b>
               <small>{user.email}</small>
             </span>
-            <button className="icon-button" onClick={logout} title="Log out">
+            <button className="icon-button" onClick={logout} title="خروج">
               <LogOut size={16} />
             </button>
           </div>
@@ -427,14 +428,14 @@ export function BuilderApp({
       <section className="main-area">
         <header className="topbar">
           <div className="breadcrumb">
-            <span>Workspace</span>
+            <span>فضای کاری</span>
             <span className="slash">/</span>
-            <b>{project ? project.name : 'Overview'}</b>
+            <b>{project ? project.name : 'نمای کلی'}</b>
           </div>
           <div className="top-actions">
             <button className="help-button">
               <CircleHelp size={16} />
-              Help center
+              مرکز راهنما
             </button>
             <span className="avatar small-avatar">{initials}</span>
           </div>
@@ -460,24 +461,22 @@ export function BuilderApp({
             onDownload={() => void downloadProject()}
           />
         ) : projectId ? (
-          <main className="workspace-loading">{error ? <div><p>Could not load this project.</p><button className="secondary" onClick={() => { setError(''); refresh().catch((e) => setError(e.message)); }}>Try again</button></div> : <><LoaderCircle className="spin" size={20}/> Loading project…</>}</main>
+          <main className="workspace-loading">{error ? <div><p>بارگذاری این پروژه ممکن نیست.</p><button className="secondary" onClick={() => { setError(''); refresh().catch((e) => setError(e.message)); }}>تلاش دوباره</button></div> : <><LoaderCircle className="spin" size={20}/> در حال بارگذاری پروژه…</>}</main>
         ) : (
           <div className="dashboard">
             <div className="welcome-row">
               <div>
-                <span className="eyebrow">MONDAY, YOUR NEXT IDEA AWAITS</span>
+                <span className="eyebrow">دوشنبه؛ ایده بعدی شما منتظر است</span>
                 <h1>
-                  Good things start
-                  <br className="mobile-break" /> with an idea
-                  <span className="period">.</span>
+                  اتفاق‌های خوب با یک ایده شروع می‌شوند
                 </h1>
-                <p>What would you like to bring to life today?</p>
+                <p>امروز دوست دارید چه چیزی را به واقعیت تبدیل کنید؟</p>
               </div>
               <button
                 className="primary create-top"
                 onClick={() => setModal(true)}
               >
-                <Plus size={17} /> New project
+                <Plus size={17} /> پروژه جدید
               </button>
             </div>
             <div className="stats-row">
@@ -486,44 +485,41 @@ export function BuilderApp({
                   <Globe2 size={18} />
                 </span>
                 <span>
-                  <small>YOUR PROJECTS</small>
-                  <b>{projects.length.toString().padStart(2, '0')}</b>
+                  <small>پروژه‌های شما</small>
+                  <b>{formatNumber(projects.length).padStart(2, '۰')}</b>
                 </span>
-                <span className="stat-foot">Across your workspace</span>
+                <span className="stat-foot">در سراسر فضای کاری شما</span>
               </div>
               <div className="stat-card">
                 <span className="stat-icon lime">
                   <Activity size={18} />
                 </span>
                 <span>
-                  <small>READY TO VIEW</small>
+                  <small>آماده نمایش</small>
                   <b>
-                    {projects
-                      .filter((p) => p.status === 'READY')
-                      .length.toString()
-                      .padStart(2, '0')}
+                    {formatNumber(projects.filter((p) => p.status === 'READY').length).padStart(2, '۰')}
                   </b>
                 </span>
-                <span className="stat-foot">Looking good already</span>
+                <span className="stat-foot">همین حالا هم عالی به نظر می‌رسد</span>
               </div>
               <div className="stat-card highlight-card">
                 <span className="highlight-spark">
                   <Sparkles size={18} />
                 </span>
                 <span>
-                  <small>A LITTLE INSPIRATION</small>
-                  <b>Start with a feeling.</b>
+                  <small>کمی الهام</small>
+                  <b>با یک حس شروع کنید.</b>
                 </span>
                 <span className="stat-foot">
-                  Describe the mood, not just the layout.
+                  حال‌وهوا را توصیف کنید، نه فقط چیدمان را.
                 </span>
               </div>
             </div>
             <div className="list-header">
               <div>
-                <span className="eyebrow">YOUR WORKSPACE</span>
+                <span className="eyebrow">فضای کاری شما</span>
                 <h2>
-                  Projects <span>{projects.length}</span>
+                  پروژه‌ها <span>{formatNumber(projects.length)}</span>
                 </h2>
               </div>
               <div className="list-controls">
@@ -532,14 +528,14 @@ export function BuilderApp({
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search projects"
+                    placeholder="جست‌وجوی پروژه‌ها"
                   />
                 </label>
                 <button
                   className="secondary compact"
                   onClick={() => setModal(true)}
                 >
-                  <Plus size={16} /> New project
+                  <Plus size={16} /> پروژه جدید
                 </button>
               </div>
             </div>
@@ -552,19 +548,18 @@ export function BuilderApp({
                   <span className="orb orb-one" />
                   <span className="orb orb-two" />
                 </div>
-                <span className="eyebrow">A BLANK CANVAS</span>
-                <h3>Your first project starts here.</h3>
+                <span className="eyebrow">بوم خالی</span>
+                <h3>اولین پروژه شما از اینجا شروع می‌شود.</h3>
                 <p>
-                  Give your idea a name. Forma will set up a workspace and you
-                  can describe what to build next.
+                  به ایده خود یک نام بدهید. Forma فضای کاری را آماده می‌کند و در صفحه بعد می‌توانید ساخت وب‌سایت را توضیح دهید.
                 </p>
                 <button className="primary" onClick={() => setModal(true)}>
-                  <Plus size={17} /> Create your first project
+                  <Plus size={17} /> ساخت اولین پروژه
                 </button>
               </div>
             ) : filtered.length === 0 ? (
               <div className="empty-filter">
-                No projects match “{query}”. Try another search.
+                هیچ پروژه‌ای با «{query}» پیدا نشد. عبارت دیگری را جست‌وجو کنید.
               </div>
             ) : (
               <div className="project-grid">
@@ -586,21 +581,21 @@ export function BuilderApp({
                         </div>
                       </div>
                       <span className="cover-type">
-                        {['STUDIO', 'PORTFOLIO', 'JOURNAL', 'BRAND'][i % 4]}
+                        {['استودیو', 'نمونه‌کارها', 'مجله', 'برند'][i % 4]}
                       </span>
                     </div>
                     <div className="project-card-body">
                       <div>
                         <h3>{p.name}</h3>
                         <span>
-                          Updated {new Date(p.updatedAt).toLocaleDateString()}
+                          به‌روزرسانی‌شده در {new Date(p.updatedAt).toLocaleDateString('fa-IR')}
                         </span>
                       </div>
                       <Status status={p.status} />
                     </div>
                     <div className="card-footer">
                       <span>
-                        <Globe2 size={14} /> Website project
+                        <Globe2 size={14} /> پروژه وب‌سایت
                       </span>
                       <ArrowUpRight size={16} />
                     </div>
@@ -609,8 +604,8 @@ export function BuilderApp({
               </div>
             )}
             <div className="dashboard-foot">
-              <span>Thoughtfully made for makers.</span>
-              <span>FORMA STUDIO · 2025</span>
+              <span>با دقت برای سازندگان ساخته شده است.</span>
+              <span>FORMA STUDIO · ۲۰۲۵</span>
             </div>
           </div>
         )}
@@ -632,20 +627,19 @@ export function BuilderApp({
             <span className="modal-icon">
               <FilePlus2 size={20} />
             </span>
-            <span className="eyebrow">NEW CANVAS</span>
-            <h2>Name your project</h2>
+            <span className="eyebrow">بوم جدید</span>
+            <h2>نام پروژه را وارد کنید</h2>
             <p>
-              Give your idea a home. You can describe what to build on the next
-              screen.
+              به ایده خود یک خانه بدهید. در صفحه بعد می‌توانید ساخت وب‌سایت را توضیح دهید.
             </p>
             <label>
-              Project name
+              نام پروژه
               <input
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={100}
-                placeholder="e.g. Sunday Studio"
+                placeholder="مثلاً استودیو یکشنبه"
                 required
               />
             </label>
@@ -656,7 +650,7 @@ export function BuilderApp({
                 className="secondary"
                 onClick={() => setModal(false)}
               >
-                Cancel
+                انصراف
               </button>
               <button className="primary" disabled={busy || !name.trim()}>
                 {busy ? (
@@ -664,7 +658,7 @@ export function BuilderApp({
                 ) : (
                   <Plus size={16} />
                 )}{' '}
-                Create project
+                ساخت پروژه
               </button>
             </div>
           </form>
@@ -676,5 +670,10 @@ export function BuilderApp({
 
 function Status({ status }: { status: string }) {
   const style = status.toLowerCase();
-  return <span className={`status status-${style}`}><i />{status.toLowerCase()}</span>;
+  const labels: Record<string, string> = { READY: 'آماده', CREATING: 'در حال ساخت', GENERATING: 'در حال تولید', FAILED: 'ناموفق', PENDING: 'در انتظار' };
+  return <span className={`status status-${style}`}><i />{labels[status] ?? status}</span>;
+}
+
+function formatNumber(value: number) {
+  return value.toLocaleString('fa-IR', { useGrouping: false });
 }

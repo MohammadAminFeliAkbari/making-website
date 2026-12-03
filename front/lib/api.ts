@@ -19,7 +19,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 401) { tokenStore.clear(); if (typeof window !== 'undefined' && !location.pathname.startsWith('/auth')) location.assign('/auth/login'); }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new ApiError(Array.isArray(body?.message) ? body.message.join(', ') : body?.message || 'Something went wrong. Please try again.', response.status);
+    throw new ApiError(Array.isArray(body?.message) ? body.message.join('، ') : body?.message || 'مشکلی پیش آمد. لطفاً دوباره تلاش کنید.', response.status);
   }
   return response.status === 204 ? undefined as T : response.json();
 }
@@ -35,10 +35,10 @@ async function downloadBlob(path: string): Promise<Blob> {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new ApiError(Array.isArray(body?.message) ? body.message.join(', ') : body?.message || 'Could not download this project. Please try again.', response.status);
+    throw new ApiError(Array.isArray(body?.message) ? body.message.join('، ') : body?.message || 'دانلود این پروژه ممکن نیست. لطفاً دوباره تلاش کنید.', response.status);
   }
   const blob = await response.blob();
-  if (blob.size === 0) throw new ApiError('The project archive was empty.', response.status);
+  if (blob.size === 0) throw new ApiError('فایل فشرده پروژه خالی است.', response.status);
   return blob;
 }
 

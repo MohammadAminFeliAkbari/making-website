@@ -4,8 +4,8 @@ import './preview.css';
 import './workspace.css';
 import './home.css';
 
-export const metadata: Metadata = { title: 'Forma — AI Website Builder', description: 'Design and generate your next website with AI.' };
+export const metadata: Metadata = { title: 'Forma — سازنده وب‌سایت با هوش مصنوعی', description: 'وب‌سایت بعدی خود را با هوش مصنوعی طراحی و تولید کنید.' };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="fa" dir="rtl"><body>{children}</body></html>;
 }

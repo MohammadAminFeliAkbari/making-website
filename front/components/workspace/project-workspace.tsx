@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,23 +48,39 @@ export function ProjectWorkspace({
   const [refreshId, setRefreshId] = useState(0);
   const [previewLoadFailed, setPreviewLoadFailed] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+
   const conversationRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
-  const orderedJobs = useMemo(() => [...jobs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [jobs]);
-  const activeGeneration = jobs.some((job) => job.status === 'QUEUED' || job.status === 'RUNNING');
-  const buildInProgress = project.buildStatus === 'INSTALLING' || project.buildStatus === 'BUILDING';
+  const orderedJobs = useMemo(
+    () => [...jobs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    [jobs]
+  );
+
+  const activeGeneration = jobs.some(
+    (job) => job.status === 'QUEUED' || job.status === 'RUNNING'
+  );
+
+  const buildInProgress =
+    project.buildStatus === 'INSTALLING' ||
+    project.buildStatus === 'BUILDING';
+
   const canSubmit = Boolean(prompt.trim()) && !busy && !requesting && !activeGeneration;
 
   useEffect(() => {
-    conversationRef.current?.scrollTo({ top: conversationRef.current.scrollHeight, behavior: 'smooth' });
+    conversationRef.current?.scrollTo({
+      top: conversationRef.current.scrollHeight,
+      behavior: 'smooth',
+    });
   }, [jobs, localRequests, project.buildStatus]);
 
   useEffect(() => {
     if (!isResizing) return;
+
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
+
     return () => {
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
@@ -72,18 +89,34 @@ export function ProjectWorkspace({
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const text = prompt.trim();
+
     if (!text || !canSubmit) return;
+
     setPrompt('');
     setRequesting(true);
     setPendingPrompt(text);
     setRequestError('');
+
     try {
       const generationId = await onGenerate(text);
-      setLocalRequests((items) => [...items, { generationId, prompt: text, createdAt: new Date().toISOString() }]);
+
+      setLocalRequests((items) => [
+        ...items,
+        {
+          generationId,
+          prompt: text,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
     } catch (error) {
       setPrompt(text);
-      setRequestError((error as Error).message || 'Your request could not be submitted.');
+
+      setRequestError(
+        (error as Error).message ||
+        'ارسال درخواست شما با مشکل مواجه شد.'
+      );
     } finally {
       setRequesting(false);
       setPendingPrompt('');
@@ -93,7 +126,12 @@ export function ProjectWorkspace({
 
   async function action(name: 'build' | 'start' | 'stop' | 'restart') {
     setActionBusy(true);
-    try { await onAction(name); } finally { setActionBusy(false); }
+
+    try {
+      await onAction(name);
+    } finally {
+      setActionBusy(false);
+    }
   }
 
   function onResizeStart(event: React.PointerEvent<HTMLButtonElement>) {
@@ -104,9 +142,13 @@ export function ProjectWorkspace({
 
   function onResizeMove(event: React.PointerEvent<HTMLButtonElement>) {
     if (!isResizing) return;
+
     const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
+
     if (!bounds || bounds.width === 0) return;
+
     const percent = ((event.clientX - bounds.left) / bounds.width) * 100;
+
     setLeftPercent(Math.min(55, Math.max(28, percent)));
   }
 
@@ -114,194 +156,919 @@ export function ProjectWorkspace({
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
+
     setIsResizing(false);
   }
 
-  const hasPreview = Boolean(project.previewUrl && project.runtimeStatus === 'RUNNING');
-  const previewState = previewLoadFailed && hasPreview ? 'Preview loading failed' : getPreviewState(project);
-  const previewTitle = previewState === 'running' ? 'Website is running' : previewState;
+  const hasPreview = Boolean(
+    project.previewUrl && project.runtimeStatus === 'RUNNING'
+  );
+
+  const previewState = previewLoadFailed && hasPreview
+    ? 'بارگذاری پیش‌نمایش ناموفق بود'
+    : getPreviewState(project);
+
+  const previewTitle = previewState === 'running'
+    ? 'وب‌سایت در حال اجرا است'
+    : previewStateLabel(previewState);
+
   const iframeSrc = project.previewUrl && hasPreview
     ? `${project.previewUrl}${project.previewUrl.includes('?') ? '&' : '?'}workspaceRefresh=${refreshId}`
     : undefined;
 
   return (
-    <main className="workspace-shell" style={{ '--chat-width': `${leftPercent}%` } as React.CSSProperties}>
+    <main
+      className="workspace-shell"
+      dir="rtl"
+      style={{ '--chat-width': `${leftPercent}%` } as React.CSSProperties}
+    >
+
+      {/* سربرگ پروژه */}
       <header className="workspace-header">
-        <Link href="/dashboard" className="workspace-back" aria-label="All projects"><ArrowLeft size={17}/></Link>
-        <div className="workspace-project-icon"><Globe2 size={18}/></div>
-        <div className="workspace-project-name"><strong>{project.name}</strong><span>Website workspace</span></div>
-        <div className="workspace-project-status"><span>Project <Status status={project.status}/></span><span>Generation <Status status={generationStatus(jobs)}/></span><span>Build <Status status={project.buildStatus}/></span><span>Runtime <Status status={project.runtimeStatus}/></span></div>
+
+        <Link
+          href="/dashboard"
+          className="workspace-back"
+          aria-label="بازگشت به پروژه‌ها"
+        >
+          <ArrowLeft size={17} />
+        </Link>
+
+        <div className="workspace-project-icon">
+          <Globe2 size={18} />
+        </div>
+
+        <div className="workspace-project-name">
+          <strong>{project.name}</strong>
+          <span>فضای کاری وب‌سایت</span>
+        </div>
+
+        <div className="workspace-project-status">
+          <span>پروژه <Status status={project.status} /></span>
+          <span>تولید <Status status={generationStatus(jobs)} /></span>
+          <span>ساخت <Status status={project.buildStatus} /></span>
+          <span>اجرا <Status status={project.runtimeStatus} /></span>
+        </div>
+
         <div className="workspace-header-actions">
-          <button className="secondary compact workspace-download-button" disabled={downloadBusy} onClick={onDownload} title="download ZIP project" aria-label="">
-            {downloadBusy ? <LoaderCircle className="spin" size={15}/> : <Download size={15}/>}
+
+          <button
+            className="secondary compact workspace-download-button"
+            disabled={downloadBusy}
+            onClick={onDownload}
+            title="دانلود فایل ZIP پروژه"
+            aria-label="دانلود پروژه"
+          >
+            {downloadBusy
+              ? <LoaderCircle className="spin" size={15} />
+              : <Download size={15} />}
           </button>
-          <button className="secondary compact workspace-build-button" disabled={actionBusy || busy || buildInProgress} onClick={() => void action('build')} title="Install dependencies and run preview" aria-label="Build"><Code2 size={15}/> Build</button>
-          {project.runtimeStatus === 'RUNNING'
-            ? <button className="secondary compact" title="Stop preview" aria-label="Stop preview" disabled={actionBusy} onClick={() => void action('stop')}>Stop</button>
-            : <button className="secondary compact" title="Start preview" aria-label="Start preview" disabled={actionBusy || project.buildStatus !== 'SUCCESS'} onClick={() => void action('start')}>Start</button>}
-          <button className="icon-button" onClick={onRefresh} title="Refresh project status"><RefreshCw size={16}/></button>
+
+          <button
+            className="secondary compact workspace-build-button"
+            disabled={actionBusy || busy || buildInProgress}
+            onClick={() => void action('build')}
+            title="نصب وابستگی‌ها و اجرای پیش‌نمایش"
+            aria-label="ساخت پروژه"
+          >
+            <Code2 size={15} />
+            ساخت پروژه
+          </button>
+
+          {project.runtimeStatus === 'RUNNING' ? (
+            <button
+              className="secondary compact"
+              title="توقف پیش‌نمایش"
+              aria-label="توقف پیش‌نمایش"
+              disabled={actionBusy}
+              onClick={() => void action('stop')}
+            >
+              توقف
+            </button>
+          ) : (
+            <button
+              className="secondary compact"
+              title="اجرای پیش‌نمایش"
+              aria-label="اجرای پیش‌نمایش"
+              disabled={actionBusy || project.buildStatus !== 'SUCCESS'}
+              onClick={() => void action('start')}
+            >
+              اجرا
+            </button>
+          )}
+
+          <button
+            className="icon-button"
+            onClick={onRefresh}
+            title="به‌روزرسانی وضعیت پروژه"
+          >
+            <RefreshCw size={16} />
+          </button>
+
         </div>
       </header>
 
-      <nav className="workspace-mobile-tabs" aria-label="Workspace panels">
-        <button className={mobileTab === 'chat' ? 'selected' : ''} onClick={() => setMobileTab('chat')}><MessageSquare size={16}/> Chat</button>
-        <button className={mobileTab === 'preview' ? 'selected' : ''} onClick={() => setMobileTab('preview')}><Globe2 size={16}/> Preview</button>
+      {/* تب‌های موبایل */}
+      <nav className="workspace-mobile-tabs" aria-label="بخش‌های فضای کاری">
+
+        <button
+          className={mobileTab === 'chat' ? 'selected' : ''}
+          onClick={() => setMobileTab('chat')}
+        >
+          <MessageSquare size={16} />
+          گفتگو
+        </button>
+
+        <button
+          className={mobileTab === 'preview' ? 'selected' : ''}
+          onClick={() => setMobileTab('preview')}
+        >
+          <Globe2 size={16} />
+          پیش‌نمایش
+        </button>
+
       </nav>
 
       <div className="workspace-panels">
-        <section className={`workspace-chat ${mobileTab === 'preview' ? 'mobile-hidden' : ''}`} aria-label="AI conversation">
-          <div className="chat-heading">
-            <span className="chat-assistant-mark"><Sparkles size={17}/></span>
-            <div><strong>AI Website Builder</strong><small>Working in {project.name}</small></div>
-            <Status status={generationStatus(jobs)}/>
-          </div>
 
-          <div className="chat-history" ref={conversationRef}>
-            <div className="chat-welcome">
-              <span className="chat-welcome-icon"><WandSparkles size={19}/></span>
-              <h2>What would you like to change?</h2>
-              <p>Describe a change to this project. Your requests update its existing workspace.</p>
-              {jobs.length === 0 && <div className="prompt-suggestions">
-                {['Add a testimonials section to the homepage', 'Make the navigation responsive', 'Improve the mobile layout'].map((suggestion) => <button key={suggestion} onClick={() => { setPrompt(suggestion); composerRef.current?.focus(); }}>{suggestion}</button>)}
-              </div>}
+        {/* بخش گفتگو */}
+        <section
+          className={`workspace-chat ${mobileTab === 'preview' ? 'mobile-hidden' : ''}`}
+          aria-label="گفتگو با هوش مصنوعی"
+        >
+
+          <div className="chat-heading">
+
+            <span className="chat-assistant-mark">
+              <Sparkles size={17} />
+            </span>
+
+            <div>
+              <strong>هوش مصنوعی Forma</strong>
+              <small>در حال کار روی {project.name}</small>
             </div>
 
-            {orderedJobs.map((job) => {
-              const request = localRequests.find((item) => item.generationId === job.id);
-              const requestPrompt = request?.prompt ?? job.prompt;
-              return <article className="conversation-turn" key={job.id}>
-                {requestPrompt && <div className="chat-message user-message"><span className="message-role">You</span><p>{requestPrompt}</p><time>{formatTime(request?.createdAt ?? job.createdAt)}</time></div>}
-                <div className={`chat-message assistant-message ${job.status === 'FAILED' ? 'message-failed' : ''}`}>
-                  <span className="message-role"><Sparkles size={13}/> Forma</span>
-                  <p>{generationMessage(job, project)}</p>
-                  <div className="message-progress"><Status status={job.status}/>{job.status === 'QUEUED' || job.status === 'RUNNING' ? <LoaderCircle className="spin" size={14}/> : job.status === 'COMPLETED' ? <Check size={14}/> : null}</div>
-                  {job.stderr && <details className="inline-output"><summary>Generation details</summary><pre>{safeLog(job.stderr)}</pre></details>}
-                  {job.stdout && <section className="generation-result" aria-label="Generation result">
-                    <span>What changed</span>
-                    <pre>{safeLog(job.stdout)}</pre>
-                  </section>}
-                  <time>{job.completedAt ? formatTime(job.completedAt) : formatTime(job.createdAt)}</time>
+            <Status status={generationStatus(jobs)} />
+
+          </div>
+
+          {/* تاریخچه گفتگو */}
+          <div className="chat-history" ref={conversationRef}>
+
+            <div className="chat-welcome">
+
+              <span className="chat-welcome-icon">
+                <WandSparkles size={19} />
+              </span>
+
+              <h2>دوست دارید چه چیزی را تغییر دهید؟</h2>
+
+              <p>
+                تغییرات موردنظرتان را توضیح دهید.
+                درخواست‌های شما روی همین پروژه اعمال خواهند شد.
+              </p>
+
+              {jobs.length === 0 && (
+                <div className="prompt-suggestions">
+                  {[
+                    'یک بخش نظرات مشتریان به صفحه اصلی اضافه کن',
+                    'منوی سایت را برای موبایل واکنش‌گرا کن',
+                    'طراحی نسخه موبایل را بهبود بده',
+                  ].map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      onClick={() => {
+                        setPrompt(suggestion);
+                        composerRef.current?.focus();
+                      }}
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
                 </div>
-              </article>;
+              )}
+
+            </div>
+
+            {/* درخواست‌های ثبت‌شده */}
+            {orderedJobs.map((job) => {
+              const request = localRequests.find(
+                (item) => item.generationId === job.id
+              );
+
+              const requestPrompt = request?.prompt ?? job.prompt;
+
+              return (
+                <article className="conversation-turn" key={job.id}>
+
+                  {requestPrompt && (
+                    <div className="chat-message user-message">
+                      <span className="message-role">شما</span>
+                      <p>{requestPrompt}</p>
+                      <time>
+                        {formatTime(request?.createdAt ?? job.createdAt)}
+                      </time>
+                    </div>
+                  )}
+
+                  <div
+                    className={`chat-message assistant-message ${
+                      job.status === 'FAILED' ? 'message-failed' : ''
+                    }`}
+                  >
+
+                    <span className="message-role">
+                      <Sparkles size={13} />
+                      Forma
+                    </span>
+
+                    <p>{generationMessage(job, project)}</p>
+
+                    <div className="message-progress">
+                      <Status status={job.status} />
+
+                      {job.status === 'QUEUED' || job.status === 'RUNNING' ? (
+                        <LoaderCircle className="spin" size={14} />
+                      ) : job.status === 'COMPLETED' ? (
+                        <Check size={14} />
+                      ) : null}
+                    </div>
+
+                    {job.stderr && (
+                      <details className="inline-output">
+                        <summary>جزئیات خطای تولید</summary>
+                        <pre>{safeLog(job.stderr)}</pre>
+                      </details>
+                    )}
+
+                    {job.stdout && (
+                      <section
+                        className="generation-result"
+                        aria-label="نتیجه تولید"
+                      >
+                        <span>تغییرات انجام‌شده</span>
+                        <pre>{safeLog(job.stdout)}</pre>
+                      </section>
+                    )}
+
+                    <time>
+                      {job.completedAt
+                        ? formatTime(job.completedAt)
+                        : formatTime(job.createdAt)}
+                    </time>
+
+                  </div>
+                </article>
+              );
             })}
 
-            {pendingPrompt && <div className="conversation-turn"><div className="chat-message user-message"><span className="message-role">You</span><p>{pendingPrompt}</p><time>Just now</time></div><div className="chat-message assistant-message"><span className="message-role"><Sparkles size={13}/> Forma</span><p>Sending your request to the generation service…</p><div className="message-progress"><LoaderCircle className="spin" size={14}/></div></div></div>}
+            {/* درخواست در حال ارسال */}
+            {pendingPrompt && (
+              <div className="conversation-turn">
 
-            {(activeGeneration || buildInProgress) && <div className="chat-message assistant-message workspace-progress-card"><span className="message-role"><Activity size={13}/> Project progress</span>
-              <ProgressStep label="Generate changes" state={activeGeneration ? 'active' : jobs.some((job) => job.status === 'COMPLETED') ? 'done' : 'waiting'}/>
-              <ProgressStep label={project.buildStatus === 'INSTALLING' ? 'Installing dependencies' : 'Build'} state={project.buildStatus === 'INSTALLING' || project.buildStatus === 'BUILDING' ? 'active' : project.buildStatus === 'SUCCESS' ? 'done' : project.buildStatus === 'FAILED' ? 'failed' : 'waiting'}/>
-              <ProgressStep label="Start preview" state={project.runtimeStatus === 'STARTING' ? 'active' : project.runtimeStatus === 'RUNNING' ? 'done' : project.runtimeStatus === 'CRASHED' || project.runtimeStatus === 'FAILED' ? 'failed' : 'waiting'}/>
-            </div>}
+                <div className="chat-message user-message">
+                  <span className="message-role">شما</span>
+                  <p>{pendingPrompt}</p>
+                  <time>همین الان</time>
+                </div>
 
-            {project.buildStatus === 'FAILED' && <div className="chat-message assistant-message message-failed"><span className="message-role"><Activity size={13}/> Build failed</span><p>The generated changes are saved, but the preview could not be updated. Review build logs or run Build again.</p></div>}
+                <div className="chat-message assistant-message">
+                  <span className="message-role">
+                    <Sparkles size={13} />
+                    Forma
+                  </span>
+
+                  <p>
+                    درخواست شما در حال ارسال به سرویس تولید هوش مصنوعی است...
+                  </p>
+
+                  <div className="message-progress">
+                    <LoaderCircle className="spin" size={14} />
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* وضعیت پیشرفت پروژه */}
+            {(activeGeneration || buildInProgress) && (
+              <div className="chat-message assistant-message workspace-progress-card">
+
+                <span className="message-role">
+                  <Activity size={13} />
+                  وضعیت پیشرفت پروژه
+                </span>
+
+                <ProgressStep
+                  label="تولید تغییرات"
+                  state={
+                    activeGeneration
+                      ? 'active'
+                      : jobs.some((job) => job.status === 'COMPLETED')
+                        ? 'done'
+                        : 'waiting'
+                  }
+                />
+
+                <ProgressStep
+                  label={
+                    project.buildStatus === 'INSTALLING'
+                      ? 'نصب وابستگی‌ها'
+                      : 'ساخت پروژه'
+                  }
+                  state={
+                    project.buildStatus === 'INSTALLING' ||
+                    project.buildStatus === 'BUILDING'
+                      ? 'active'
+                      : project.buildStatus === 'SUCCESS'
+                        ? 'done'
+                        : project.buildStatus === 'FAILED'
+                          ? 'failed'
+                          : 'waiting'
+                  }
+                />
+
+                <ProgressStep
+                  label="اجرای پیش‌نمایش"
+                  state={
+                    project.runtimeStatus === 'STARTING'
+                      ? 'active'
+                      : project.runtimeStatus === 'RUNNING'
+                        ? 'done'
+                        : project.runtimeStatus === 'CRASHED' ||
+                            project.runtimeStatus === 'FAILED'
+                          ? 'failed'
+                          : 'waiting'
+                  }
+                />
+
+              </div>
+            )}
+
+            {/* خطای Build */}
+            {project.buildStatus === 'FAILED' && (
+              <div className="chat-message assistant-message message-failed">
+
+                <span className="message-role">
+                  <Activity size={13} />
+                  ساخت پروژه ناموفق بود
+                </span>
+
+                <p>
+                  تغییرات تولیدشده ذخیره شده‌اند، اما ساخت وب‌سایت با موفقیت انجام نشد.
+                  گزارش‌های خطا را بررسی کنید یا دوباره عملیات ساخت را اجرا کنید.
+                </p>
+
+              </div>
+            )}
+
           </div>
 
+          {/* کادر ارسال پیام */}
           <form className="workspace-composer" onSubmit={submit}>
-            {requestError && <div className="workspace-inline-error" role="alert">{requestError}</div>}
-            <label className="sr-only" htmlFor="workspace-prompt">Request a website change</label>
-            <textarea ref={composerRef} id="workspace-prompt" value={prompt} maxLength={4000} rows={3} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); if (canSubmit) event.currentTarget.form?.requestSubmit(); } }} placeholder="Ask for a change to your website…" disabled={busy || requesting || activeGeneration}/>
-            <div className="composer-hints"><span>Enter to send · Shift + Enter for a new line</span><button className="primary workspace-send" disabled={!canSubmit}>{requesting ? <LoaderCircle className="spin" size={16}/> : <Send size={15}/>}<span>Send</span></button></div>
+
+            {requestError && (
+              <div className="workspace-inline-error" role="alert">
+                {requestError}
+              </div>
+            )}
+
+            <label className="sr-only" htmlFor="workspace-prompt">
+              درخواست تغییر در وب‌سایت
+            </label>
+
+            <textarea
+              ref={composerRef}
+              id="workspace-prompt"
+              value={prompt}
+              maxLength={4000}
+              rows={3}
+              dir="ltr"
+              onChange={(event) => setPrompt(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+
+                  if (canSubmit) {
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }
+              }}
+              placeholder="تغییر موردنظرتان را برای وب‌سایت توضیح دهید..."
+              disabled={busy || requesting || activeGeneration}
+            />
+
+            <div className="composer-hints">
+
+              <span>
+                Enter برای ارسال · Shift + Enter برای رفتن به خط بعد
+              </span>
+
+              <button
+                className="primary workspace-send"
+                disabled={!canSubmit}
+              >
+                {requesting ? (
+                  <LoaderCircle className="spin" size={16} />
+                ) : (
+                  <Send size={15} />
+                )}
+
+                <span>ارسال</span>
+              </button>
+
+            </div>
           </form>
+
         </section>
 
-        <button className={`workspace-resizer ${isResizing ? 'is-resizing' : ''}`} onPointerDown={onResizeStart} onPointerMove={onResizeMove} onPointerUp={onResizeEnd} onPointerCancel={onResizeEnd} onKeyDown={(event) => { if (event.key === 'ArrowLeft') setLeftPercent((value) => Math.max(28, value - 2)); if (event.key === 'ArrowRight') setLeftPercent((value) => Math.min(55, value + 2)); }} aria-label="Resize chat and preview panels" role="separator" aria-orientation="vertical" aria-valuemin={28} aria-valuemax={55} aria-valuenow={leftPercent} tabIndex={0}/>
+        {/* جداکننده قابل تغییر اندازه */}
+        <button
+          className={`workspace-resizer ${isResizing ? 'is-resizing' : ''}`}
+          onPointerDown={onResizeStart}
+          onPointerMove={onResizeMove}
+          onPointerUp={onResizeEnd}
+          onPointerCancel={onResizeEnd}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowLeft') {
+              setLeftPercent((value) => Math.max(28, value - 2));
+            }
 
-        <section className={`workspace-preview-panel ${mobileTab === 'chat' ? 'mobile-hidden' : ''}`} aria-label="Live website preview">
+            if (event.key === 'ArrowRight') {
+              setLeftPercent((value) => Math.min(55, value + 2));
+            }
+          }}
+          aria-label="تغییر اندازه پنل گفتگو و پیش‌نمایش"
+          role="separator"
+          aria-orientation="vertical"
+          aria-valuemin={28}
+          aria-valuemax={55}
+          aria-valuenow={leftPercent}
+          tabIndex={0}
+        />
+
+        {/* پنل پیش‌نمایش */}
+        <section
+          className={`workspace-preview-panel ${mobileTab === 'chat' ? 'mobile-hidden' : ''}`}
+          aria-label="پیش‌نمایش زنده وب‌سایت"
+        >
+
           <div className="preview-workspace-toolbar">
-            <div className="preview-title"><Globe2 size={16}/><strong>Preview</strong><span className={`preview-live-dot ${hasPreview ? 'is-live' : ''}`}/><span className="preview-state-label">{previewTitle}</span></div>
-            <div className="preview-url" title={project.previewUrl ?? 'No preview URL yet'}>{project.previewUrl ?? 'Preview URL will appear here'}</div>
+
+            <div className="preview-title">
+              <Globe2 size={16} />
+              <strong>پیش‌نمایش</strong>
+              <span className={`preview-live-dot ${hasPreview ? 'is-live' : ''}`} />
+              <span className="preview-state-label">{previewTitle}</span>
+            </div>
+
+            <div
+              className="preview-url"
+              title={project.previewUrl ?? 'هنوز آدرسی برای پیش‌نمایش وجود ندارد'}
+            >
+              {project.previewUrl ?? 'آدرس پیش‌نمایش پس از اجرا نمایش داده می‌شود'}
+            </div>
+
             <div className="preview-toolbar-actions">
-              <div className="viewport-switch" aria-label="Preview viewport">
-                <button className={viewport === 'desktop' ? 'active' : ''} aria-label="Desktop viewport" title="Desktop" onClick={() => setViewport('desktop')}><Monitor size={15}/></button>
-                <button className={viewport === 'tablet' ? 'active' : ''} aria-label="Tablet viewport" title="Tablet" onClick={() => setViewport('tablet')}><Tablet size={15}/></button>
-                <button className={viewport === 'mobile' ? 'active' : ''} aria-label="Mobile viewport" title="Mobile" onClick={() => setViewport('mobile')}><Smartphone size={15}/></button>
+
+              <div className="viewport-switch" aria-label="اندازه صفحه پیش‌نمایش">
+
+                <button
+                  className={viewport === 'desktop' ? 'active' : ''}
+                  aria-label="نمایش دسکتاپ"
+                  title="دسکتاپ"
+                  onClick={() => setViewport('desktop')}
+                >
+                  <Monitor size={15} />
+                </button>
+
+                <button
+                  className={viewport === 'tablet' ? 'active' : ''}
+                  aria-label="نمایش تبلت"
+                  title="تبلت"
+                  onClick={() => setViewport('tablet')}
+                >
+                  <Tablet size={15} />
+                </button>
+
+                <button
+                  className={viewport === 'mobile' ? 'active' : ''}
+                  aria-label="نمایش موبایل"
+                  title="موبایل"
+                  onClick={() => setViewport('mobile')}
+                >
+                  <Smartphone size={15} />
+                </button>
+
               </div>
-              <button className="icon-button" disabled={!hasPreview} onClick={() => setRefreshId((value) => value + 1)} title="Refresh preview"><RefreshCw size={15}/></button>
-              {hasPreview && <a className="icon-button" href={project.previewUrl!} target="_blank" rel="noopener noreferrer" title="Open preview in a new tab"><ExternalLink size={15}/></a>}
-              <button className="icon-button" disabled={!hasPreview} onClick={() => void previewRef.current?.requestFullscreen?.()} title="Fullscreen"><Maximize2 size={15}/></button>
+
+              <button
+                className="icon-button"
+                disabled={!hasPreview}
+                onClick={() => setRefreshId((value) => value + 1)}
+                title="تازه‌سازی پیش‌نمایش"
+              >
+                <RefreshCw size={15} />
+              </button>
+
+              {hasPreview && (
+                <a
+                  className="icon-button"
+                  href={project.previewUrl!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="باز کردن پیش‌نمایش در زبانه جدید"
+                >
+                  <ExternalLink size={15} />
+                </a>
+              )}
+
+              <button
+                className="icon-button"
+                disabled={!hasPreview}
+                onClick={() => void previewRef.current?.requestFullscreen?.()}
+                title="نمایش تمام‌صفحه"
+              >
+                <Maximize2 size={15} />
+              </button>
+
             </div>
           </div>
+
+          {/* محتوای پیش‌نمایش */}
           <div className="preview-canvas" ref={previewRef}>
-            {hasPreview && iframeSrc ? <div className={`preview-device preview-device-${viewport}`}>
-              <iframe key={iframeSrc} src={iframeSrc} title={`${project.name} live website`} className="workspace-iframe" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" referrerPolicy="strict-origin-when-cross-origin" onLoad={() => setPreviewLoadFailed(false)} onError={() => setPreviewLoadFailed(true)} />
-              {previewLoadFailed && <div className="preview-load-error"><Globe2 size={22}/><strong>Preview could not be loaded</strong><span>Check that the preview server is reachable, then refresh it.</span><button className="secondary compact" onClick={() => { setPreviewLoadFailed(false); setRefreshId((value) => value + 1); }}><RefreshCw size={13}/> Try again</button></div>}
-            </div> : <PreviewEmpty project={project} state={previewState} busy={actionBusy} onBuild={() => void action('build')}/>}
+
+            {hasPreview && iframeSrc ? (
+              <div className={`preview-device preview-device-${viewport}`}>
+
+                <iframe
+                  key={iframeSrc}
+                  src={iframeSrc}
+                  title={`پیش‌نمایش زنده ${project.name}`}
+                  className="workspace-iframe"
+                  sandbox="allow-scripts allow-forms allow-same-origin allow-popups"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  onLoad={() => setPreviewLoadFailed(false)}
+                  onError={() => setPreviewLoadFailed(true)}
+                />
+
+                {previewLoadFailed && (
+                  <div className="preview-load-error">
+
+                    <Globe2 size={22} />
+
+                    <strong>بارگذاری پیش‌نمایش ناموفق بود</strong>
+
+                    <span>
+                      بررسی کنید سرور پیش‌نمایش در دسترس باشد،
+                      سپس دوباره آن را بارگذاری کنید.
+                    </span>
+
+                    <button
+                      className="secondary compact"
+                      onClick={() => {
+                        setPreviewLoadFailed(false);
+                        setRefreshId((value) => value + 1);
+                      }}
+                    >
+                      <RefreshCw size={13} />
+                      تلاش مجدد
+                    </button>
+
+                  </div>
+                )}
+
+              </div>
+            ) : (
+              <PreviewEmpty
+                project={project}
+                state={previewState}
+                busy={actionBusy}
+                onBuild={() => void action('build')}
+              />
+            )}
+
           </div>
+
+          {/* نوار پایینی پیش‌نمایش */}
           <div className="preview-bottom-bar">
-            <span><span className={`preview-live-dot ${hasPreview ? 'is-live' : ''}`}/>{project.previewUrl ?? 'No active preview URL'}</span>
+
+            <span>
+              <span className={`preview-live-dot ${hasPreview ? 'is-live' : ''}`} />
+              {project.previewUrl ?? 'آدرس فعالی برای پیش‌نمایش وجود ندارد'}
+            </span>
+
             <div className="preview-runtime-actions">
-              {project.runtimeStatus === 'RUNNING' ? <button className="secondary compact" disabled={actionBusy} onClick={() => void action('restart')}><RefreshCw size={13}/> Restart</button> : <button className="secondary compact" disabled={actionBusy || project.buildStatus === 'INSTALLING' || project.buildStatus === 'BUILDING'} onClick={() => void action('build')}><Code2 size={13}/> Build &amp; run</button>}
+
+              {project.runtimeStatus === 'RUNNING' ? (
+                <button
+                  className="secondary compact"
+                  disabled={actionBusy}
+                  onClick={() => void action('restart')}
+                >
+                  <RefreshCw size={13} />
+                  راه‌اندازی مجدد
+                </button>
+              ) : (
+                <button
+                  className="secondary compact"
+                  disabled={
+                    actionBusy ||
+                    project.buildStatus === 'INSTALLING' ||
+                    project.buildStatus === 'BUILDING'
+                  }
+                  onClick={() => void action('build')}
+                >
+                  <Code2 size={13} />
+                  ساخت و اجرا
+                </button>
+              )}
+
             </div>
           </div>
-          {logs && <details className="workspace-build-logs"><summary><TerminalSquare size={14}/> Build and runtime logs <ChevronDown size={14}/></summary><pre>{safeLog([logs.lastBuildError, logs.installStdout, logs.installStderr, logs.buildStdout, logs.buildStderr, logs.runtimeStdout, logs.runtimeStderr].filter(Boolean).join('\n')) || 'No logs are available yet.'}</pre></details>}
+
+          {/* گزارش‌های اجرا */}
+          {logs && (
+            <details className="workspace-build-logs">
+
+              <summary>
+                <TerminalSquare size={14} />
+                گزارش‌های ساخت و اجرا
+                <ChevronDown size={14} />
+              </summary>
+
+              <pre>
+                {safeLog([
+                  logs.lastBuildError,
+                  logs.installStdout,
+                  logs.installStderr,
+                  logs.buildStdout,
+                  logs.buildStderr,
+                  logs.runtimeStdout,
+                  logs.runtimeStderr,
+                ].filter(Boolean).join('\n')) || 'هنوز گزارشی در دسترس نیست.'}
+              </pre>
+
+            </details>
+          )}
+
         </section>
       </div>
     </main>
   );
 }
 
-function PreviewEmpty({ project, state, busy, onBuild }: { project: Project; state: string; busy: boolean; onBuild: () => void }) {
-  let heading = 'Your preview will appear here';
-  let detail = 'Send a request in chat to create or update this website. Once generation and the build finish, the live site will load here.';
-  if (project.status === 'CREATING') { heading = 'Setting up your project'; detail = 'The project workspace is being prepared. You can send your first request in chat.'; }
-  else if (state === 'Installing dependencies') { heading = 'Installing dependencies'; detail = 'The project manager is installing this website’s dependencies.'; }
-  else if (state === 'Building') { heading = 'Building your website'; detail = 'The preview will refresh after the build and server start succeed.'; }
-  else if (state === 'Starting preview') { heading = 'Starting preview server'; detail = 'Waiting for the real project preview URL from the project manager.'; }
-  else if (state === 'Build failed') { heading = 'Build needs attention'; detail = safeLog(project.lastBuildError || 'The build failed. Review logs below, then try Build & run again.'); }
-  else if (state === 'Runtime crashed' || state === 'Runtime failed') { heading = 'Preview stopped unexpectedly'; detail = safeLog(project.lastBuildError || 'The preview server stopped. Review the logs or restart the preview.'); }
-  else if (state === 'Preview loading failed') { heading = 'Preview could not be loaded'; }
-  return <div className="workspace-preview-empty"><span className="preview-empty-icon"><Globe2 size={25}/></span><h2>{heading}</h2><p>{detail}</p>{project.buildStatus !== 'INSTALLING' && project.buildStatus !== 'BUILDING' && project.runtimeStatus !== 'STARTING' && <button className="secondary" disabled={busy} onClick={onBuild}><Code2 size={15}/>{project.buildStatus === 'SUCCESS' ? 'Restart preview' : 'Build & run preview'}</button>}</div>;
+function PreviewEmpty({
+  project, state, busy, onBuild,
+}: {
+  project: Project;
+  state: string;
+  busy: boolean;
+  onBuild: () => void;
+}) {
+  let heading = 'پیش‌نمایش وب‌سایت شما اینجا نمایش داده می‌شود';
+
+  let detail =
+    'برای ساخت یا به‌روزرسانی وب‌سایت، درخواست خود را در بخش گفتگو ارسال کنید. پس از اتمام تولید و ساخت پروژه، وب‌سایت شما در این قسمت نمایش داده می‌شود.';
+
+  if (project.status === 'CREATING') {
+    heading = 'در حال آماده‌سازی پروژه';
+
+    detail =
+      'فضای کاری پروژه در حال ایجاد است. می‌توانید اولین درخواست خود را در بخش گفتگو ارسال کنید.';
+  } else if (state === 'Installing dependencies') {
+    heading = 'در حال نصب وابستگی‌ها';
+
+    detail =
+      'مدیر پروژه در حال نصب وابستگی‌های موردنیاز وب‌سایت شما است.';
+  } else if (state === 'Building') {
+    heading = 'در حال ساخت وب‌سایت';
+
+    detail =
+      'پس از اتمام ساخت و اجرای موفق سرور، پیش‌نمایش به‌روزرسانی خواهد شد.';
+  } else if (state === 'Starting preview') {
+    heading = 'در حال راه‌اندازی سرور پیش‌نمایش';
+
+    detail =
+      'منتظر دریافت آدرس واقعی پیش‌نمایش پروژه از مدیر پروژه هستیم.';
+  } else if (state === 'Build failed') {
+    heading = 'ساخت پروژه نیاز به بررسی دارد';
+
+    detail = safeLog(
+      project.lastBuildError ||
+      'ساخت پروژه ناموفق بود. گزارش‌ها را بررسی کنید و دوباره عملیات ساخت و اجرا را انجام دهید.'
+    );
+  } else if (
+    state === 'Runtime crashed' ||
+    state === 'Runtime failed'
+  ) {
+    heading = 'اجرای پیش‌نمایش به‌صورت غیرمنتظره متوقف شد';
+
+    detail = safeLog(
+      project.lastBuildError ||
+      'سرور پیش‌نمایش متوقف شده است. گزارش‌ها را بررسی کنید یا سرور را مجدداً راه‌اندازی کنید.'
+    );
+  } else if (state === 'Preview loading failed') {
+    heading = 'بارگذاری پیش‌نمایش ناموفق بود';
+  }
+
+  return (
+    <div className="workspace-preview-empty">
+
+      <span className="preview-empty-icon">
+        <Globe2 size={25} />
+      </span>
+
+      <h2>{heading}</h2>
+
+      <p>{detail}</p>
+
+      {project.buildStatus !== 'INSTALLING' &&
+        project.buildStatus !== 'BUILDING' &&
+        project.runtimeStatus !== 'STARTING' && (
+          <button
+            className="secondary"
+            disabled={busy}
+            onClick={onBuild}
+          >
+            <Code2 size={15} />
+            {project.buildStatus === 'SUCCESS'
+              ? 'راه‌اندازی مجدد پیش‌نمایش'
+              : 'ساخت و اجرای پیش‌نمایش'}
+          </button>
+        )}
+
+    </div>
+  );
 }
 
-function ProgressStep({ label, state }: { label: string; state: 'waiting' | 'active' | 'done' | 'failed' }) {
-  return <div className={`progress-step progress-${state}`}><span>{state === 'active' ? <LoaderCircle className="spin" size={13}/> : state === 'done' ? <Check size={13}/> : state === 'failed' ? '!' : <i/>}</span>{label}</div>;
+function ProgressStep({
+  label, state,
+}: {
+  label: string;
+  state: 'waiting' | 'active' | 'done' | 'failed';
+}) {
+  return (
+    <div className={`progress-step progress-${state}`}>
+      <span>
+        {state === 'active' ? (
+          <LoaderCircle className="spin" size={13} />
+        ) : state === 'done' ? (
+          <Check size={13} />
+        ) : state === 'failed' ? (
+          '!'
+        ) : (
+          <i />
+        )}
+      </span>
+
+      {label}
+    </div>
+  );
 }
 
 function Status({ status }: { status: string }) {
-  return <span className={`status status-${status.toLowerCase()}`}><i/>{statusLabel(status)}</span>;
+  return (
+    <span className={`status status-${status.toLowerCase()}`}>
+      <i />
+      {statusLabel(status)}
+    </span>
+  );
 }
 
 function generationStatus(jobs: Generation[]) {
   if (jobs.some((job) => job.status === 'RUNNING')) return 'RUNNING';
   if (jobs.some((job) => job.status === 'QUEUED')) return 'QUEUED';
+
   return jobs[0]?.status ?? 'IDLE';
 }
 
 function generationMessage(job: Generation, project: Project) {
-  if (job.status === 'QUEUED') return 'Your request is queued and waiting for the AI generation service.';
-  if (job.status === 'RUNNING') return 'The AI is modifying this project workspace. Progress will update here.';
-  if (job.status === 'FAILED') return 'Generation failed. Review the generation details below, then submit another request.';
-  if (project.buildStatus === 'FAILED') return 'Generation finished, but the site build failed. Review the build logs before trying again.';
-  if (project.buildStatus === 'INSTALLING') return 'The changes are generated. Installing dependencies before the preview can update.';
-  if (project.buildStatus === 'BUILDING' || project.runtimeStatus === 'STARTING') return 'The changes are generated. Building and starting the live preview now.';
-  if (project.runtimeStatus === 'RUNNING') return 'Changes completed and the live preview is running.';
-  return 'Generation completed. The project manager is preparing the updated preview.';
+  if (job.status === 'QUEUED') {
+    return 'درخواست شما در صف قرار گرفته و منتظر سرویس تولید هوش مصنوعی است.';
+  }
+
+  if (job.status === 'RUNNING') {
+    return 'هوش مصنوعی در حال اعمال تغییرات روی پروژه شما است. وضعیت پیشرفت در همین قسمت به‌روزرسانی می‌شود.';
+  }
+
+  if (job.status === 'FAILED') {
+    return 'تولید وب‌سایت ناموفق بود. جزئیات خطا را بررسی کنید و سپس درخواست دیگری ارسال کنید.';
+  }
+
+  if (project.buildStatus === 'FAILED') {
+    return 'تولید تغییرات به پایان رسید، اما ساخت وب‌سایت ناموفق بود. پیش از تلاش مجدد، گزارش‌های ساخت را بررسی کنید.';
+  }
+
+  if (project.buildStatus === 'INSTALLING') {
+    return 'تغییرات تولید شده‌اند. در حال نصب وابستگی‌ها هستیم تا پیش‌نمایش به‌روزرسانی شود.';
+  }
+
+  if (
+    project.buildStatus === 'BUILDING' ||
+    project.runtimeStatus === 'STARTING'
+  ) {
+    return 'تغییرات تولید شده‌اند. در حال ساخت وب‌سایت و راه‌اندازی پیش‌نمایش زنده هستیم.';
+  }
+
+  if (project.runtimeStatus === 'RUNNING') {
+    return 'تغییرات با موفقیت اعمال شدند و پیش‌نمایش زنده در حال اجرا است.';
+  }
+
+  return 'تولید تغییرات به پایان رسید. مدیر پروژه در حال آماده‌سازی پیش‌نمایش به‌روزشده است.';
 }
 
 function getPreviewState(project: Project) {
-  if (project.runtimeStatus === 'RUNNING' && project.previewUrl) return 'running';
-  if (project.buildStatus === 'INSTALLING') return 'Installing dependencies';
-  if (project.buildStatus === 'BUILDING') return 'Building';
-  if (project.runtimeStatus === 'STARTING') return 'Starting preview';
-  if (project.buildStatus === 'FAILED') return 'Build failed';
-  if (project.runtimeStatus === 'CRASHED') return 'Runtime crashed';
-  if (project.runtimeStatus === 'FAILED') return 'Runtime failed';
+  if (project.runtimeStatus === 'RUNNING' && project.previewUrl) {
+    return 'running';
+  }
+
+  if (project.buildStatus === 'INSTALLING') {
+    return 'Installing dependencies';
+  }
+
+  if (project.buildStatus === 'BUILDING') {
+    return 'Building';
+  }
+
+  if (project.runtimeStatus === 'STARTING') {
+    return 'Starting preview';
+  }
+
+  if (project.buildStatus === 'FAILED') {
+    return 'Build failed';
+  }
+
+  if (project.runtimeStatus === 'CRASHED') {
+    return 'Runtime crashed';
+  }
+
+  if (project.runtimeStatus === 'FAILED') {
+    return 'Runtime failed';
+  }
+
   return 'No preview available';
 }
 
+function previewStateLabel(state: string) {
+  const labels: Record<string, string> = {
+    'Installing dependencies': 'در حال نصب وابستگی‌ها',
+    Building: 'در حال ساخت',
+    'Starting preview': 'در حال راه‌اندازی پیش‌نمایش',
+    'Build failed': 'ساخت ناموفق بود',
+    'Runtime crashed': 'اجرای برنامه با خطا متوقف شد',
+    'Runtime failed': 'اجرای برنامه ناموفق بود',
+    'Preview loading failed': 'بارگذاری پیش‌نمایش ناموفق بود',
+    'No preview available': 'پیش‌نمایشی در دسترس نیست',
+  };
+  return labels[state] ?? state;
+}
+
 function statusLabel(status: string) {
-  const labels: Record<string, string> = { RUNNING: 'Generating', QUEUED: 'Queued', COMPLETED: 'Completed', FAILED: 'Failed', INSTALLING: 'Installing', BUILDING: 'Building', SUCCESS: 'Ready', STARTING: 'Starting', STOPPED: 'Stopped', CRASHED: 'Crashed', READY: 'Ready', CREATING: 'Creating', GENERATING: 'Generating', PENDING: 'Pending', IDLE: 'Idle' };
+  const labels: Record<string, string> = {
+    RUNNING: 'در حال اجرا',
+    QUEUED: 'در صف انتظار',
+    COMPLETED: 'تکمیل شده',
+    FAILED: 'ناموفق',
+    INSTALLING: 'در حال نصب',
+    BUILDING: 'در حال ساخت',
+    SUCCESS: 'آماده',
+    STARTING: 'در حال راه‌اندازی',
+    STOPPED: 'متوقف شده',
+    CRASHED: 'متوقف‌شده با خطا',
+    READY: 'آماده',
+    CREATING: 'در حال ایجاد',
+    GENERATING: 'در حال تولید',
+    PENDING: 'در انتظار',
+    IDLE: 'بدون فعالیت',
+  };
+
   return labels[status] ?? status.toLowerCase();
 }
 
 function formatTime(value: string) {
-  return new Date(value).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return new Date(value).toLocaleTimeString('fa-IR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 function safeLog(value: string) {
   return value
-    .replace(/((?:[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API[_-]?KEY|DATABASE_URL)[A-Z0-9_]*)\s*[=:]\s*)[^\s"']+/gi, '$1[redacted]')
-    .replace(/(authorization\s*:\s*bearer\s+)[^\s]+/gi, '$1[redacted]')
-    .replace(/((?:token|secret|password|api[_-]?key)\s*[=:]\s*)[^\s"']+/gi, '$1[redacted]')
-    .replace(/(?:\/(?:home|Users|tmp|var|workspace|workspaces|srv|app)\/[^\s:]+|[A-Z]:\\Users\\[^\s\\]+)/g, '[local path]');
+    .replace(
+      /((?:[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API[_-]?KEY|DATABASE_URL)[A-Z0-9_]*)\s*[=:]\s*)[^\s"']+/gi,
+      '$1[redacted]'
+    )
+    .replace(
+      /(authorization\s*:\s*bearer\s+)[^\s]+/gi,
+      '$1[redacted]'
+    )
+    .replace(
+      /((?:token|secret|password|api[_-]?key)\s*[=:]\s*)[^\s"']+/gi,
+      '$1[redacted]'
+    )
+    .replace(
+      /(?:\/(?:home|Users|tmp|var|workspace|workspaces|srv|app)\/[^\s:]+|[A-Z]:\\Users\\[^\s\\]+)/g,
+      '[local path]'
+    );
 }
