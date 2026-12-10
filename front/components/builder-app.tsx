@@ -23,6 +23,7 @@ import {
   generationsApi,
   Generation,
   Project,
+  ProjectTemplate,
   projectsApi,
   tokenStore,
   User,
@@ -52,6 +53,8 @@ export function BuilderApp({
   const [query, setQuery] = useState('');
   const [modal, setModal] = useState(false);
   const [name, setName] = useState('');
+  const [templates, setTemplates] = useState<ProjectTemplate[]>([]);
+  const [templateId, setTemplateId] = useState('');
   const [logs, setLogs] = useState<{
     buildStdout: string | null;
     buildStderr: string | null;
@@ -88,6 +91,14 @@ export function BuilderApp({
       setLogs(projectLogs);
     }
   }, [projectId]);
+
+  useEffect(() => {
+    if (!modal) return;
+    projectsApi.templates().then((items) => {
+      setTemplates(items);
+      setTemplateId((current) => items.some((item) => item.id === current) ? current : (items[0]?.id ?? ''));
+    }).catch((e) => setError((e as Error).message));
+  }, [modal]);
 
   useEffect(() => {
     if (authMode) return;
@@ -162,7 +173,7 @@ export function BuilderApp({
     setBusy(true);
     setError('');
     try {
-      const item = await projectsApi.create(name);
+      const item = await projectsApi.create(name, templateId);
       setProjects((p) => [item, ...p]);
       setModal(false);
       setName('');
@@ -688,6 +699,12 @@ export function BuilderApp({
                 required
               />
             </label>
+            <label>
+              قالب پروژه
+              <select value={templateId} onChange={(e) => setTemplateId(e.target.value)} required disabled={!templates.length}>
+                {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+              </select>
+            </label>
             {error && <div className="alert">{error}</div>}
             <div className="modal-actions">
               <button
@@ -697,7 +714,7 @@ export function BuilderApp({
               >
                 انصراف
               </button>
-              <button className="primary" disabled={busy || !name.trim()}>
+              <button className="primary" disabled={busy || !name.trim() || !templateId}>
                 {busy ? (
                   <LoaderCircle className="spin" size={16} />
                 ) : (

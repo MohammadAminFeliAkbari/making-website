@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, InternalServerErrorException } from '@ne
 import { ConfigService } from '@nestjs/config';
 import { ProjectStatus } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, isAbsolute, resolve, sep } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -26,14 +26,32 @@ export class ProjectsService {
     private readonly billing: BillingEligibilityService,
   ) {}
 
-  async create(userId: string, name: string) {
+  private templatesRoot() {
+    return resolve(this.config.get<string>('TEMPLATES_ROOT', resolve(process.cwd(), 'templates')));
+  }
+
+  async listTemplates() {
+    const root = this.templatesRoot();
+    const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+    return entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.')).map((entry) => ({ id: entry.name, name: entry.name })).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async create(userId: string, name: string, templateId?: string) {
     const id = randomUUID();
     const folderName = `project-${id}`;
     const root = resolve(this.config.get<string>('WORKSPACES_ROOT', resolve(process.cwd(), 'workspaces')));
-    const template = resolve(this.config.get<string>('STARTER_TEMPLATE_PATH', resolve(process.cwd(), 'templates/sample-fronted')));
+    const availableTemplates = await this.listTemplates();
+    const selectedTemplate = templateId ?? availableTemplates[0]?.id;
+    if (!selectedTemplate || !availableTemplates.some((template) => template.id === selectedTemplate)) {
+      throw new NotFoundException('Template not found');
+    }
+    const template = resolve(this.templatesRoot(), selectedTemplate);
     const destination = resolve(root, folderName);
     if (!isAbsolute(root) || !isAbsolute(template) || !destination.startsWith(root + sep)) {
       throw new InternalServerErrorException('Workspace configuration is invalid');
+    }
+    if (!template.startsWith(this.templatesRoot() + sep) || !(await stat(template)).isDirectory()) {
+      throw new NotFoundException('Template not found');
     }
 
     let projectCreated = false;

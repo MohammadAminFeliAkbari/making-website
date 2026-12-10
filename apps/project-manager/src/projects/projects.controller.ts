@@ -21,8 +21,12 @@ export class ProjectsController {
     private readonly downloads: ProjectDownloadService,
   ) {}
 
+  @Get('templates') templates() {
+    return this.projects.listTemplates();
+  }
+
   @Post() create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateProjectDto) {
-    return this.projects.create(user.sub, dto.name);
+    return this.projects.create(user.sub, dto.name, dto.templateId);
   }
 
   @Get() list(@CurrentUser() user: AuthenticatedUser) {

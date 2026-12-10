@@ -1,5 +1,6 @@
 export type User = { id: string; email: string; createdAt: string };
 export type Project = { id: string; name: string; folderName: string; status: 'CREATING'|'READY'|'FAILED'|'GENERATING'; buildStatus: 'PENDING'|'INSTALLING'|'BUILDING'|'SUCCESS'|'FAILED'; runtimeStatus: 'STOPPED'|'STARTING'|'RUNNING'|'CRASHED'|'FAILED'; previewPort: number|null; previewUrl: string|null; buildStartedAt: string|null; buildCompletedAt: string|null; runtimeStartedAt: string|null; lastBuildError: string|null; createdAt: string; updatedAt: string; balance?: number };
+export type ProjectTemplate = { id: string; name: string };
 export type Generation = { id: string; projectId: string; prompt: string; status: 'QUEUED'|'RUNNING'|'COMPLETED'|'FAILED'; stdout: string|null; stderr: string|null; exitCode: number|null; createdAt: string; completedAt: string|null };
 export type Wallet = { balance: number };
 export type CreditTransaction = { id: string; generationId: string|null; amount: number; type: 'SIGNUP_BONUS'|'GENERATION_USAGE'|'ADMIN_ADJUSTMENT'; description: string; createdAt: string };
@@ -52,7 +53,8 @@ export const authApi = {
 };
 export const projectsApi = {
   list: () => api<Project[]>('/backend/projects'),
-  create: (name: string) => api<Project>('/backend/projects', { method: 'POST', body: JSON.stringify({ name }) }),
+  templates: () => api<ProjectTemplate[]>('/backend/projects/templates'),
+  create: (name: string, templateId?: string) => api<Project>('/backend/projects', { method: 'POST', body: JSON.stringify({ name, ...(templateId ? { templateId } : {}) }) }),
   get: (id: string) => api<Project>(`/backend/projects/${id}`),
   generate: (id: string, prompt: string) => api<{ generationId: string; status: string }>(`/backend/projects/${id}/generations`, { method: 'POST', body: JSON.stringify({ prompt }) }),
   build: (id: string) => api(`/backend/projects/${id}/build`, { method: 'POST' }),

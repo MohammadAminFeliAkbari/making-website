@@ -1236,6 +1236,7 @@ a {
 }
 
 .modal input,
+.modal select,
 .auth-card input {
     height: 42px;
     border: 1px solid #e8e5e3;
@@ -1246,6 +1247,7 @@ a {
 }
 
 .modal input:focus,
+.modal select:focus,
 .auth-card input:focus {
     border-color: #9385dd;
     box-shadow: 0 0 0 3px #7663d214
