@@ -81,6 +81,9 @@ export function BuilderApp({
         projectsApi.logs(projectId),
       ]);
       setProject({ ...item, ...runtime });
+      if (typeof item.balance === 'number') {
+        setWallet((current) => ({ ...current, balance: item.balance! }));
+      }
       setJobs(history);
       setLogs(projectLogs);
     }
@@ -117,7 +120,11 @@ export function BuilderApp({
         setJobs(list);
         setProject({ ...item, ...runtime });
         setLogs(projectLogs);
-        setWallet(currentWallet);
+        setWallet(
+          typeof item.balance === 'number'
+            ? { ...currentWallet, balance: item.balance }
+            : currentWallet,
+        );
       } catch (e) {
         setError((e as Error).message);
       }

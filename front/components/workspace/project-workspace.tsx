@@ -528,6 +528,11 @@ export function ProjectWorkspace({
           {/* کادر ارسال پیام */}
           <form className="workspace-composer" onSubmit={submit}>
 
+            <div className={`workspace-credit-balance${walletBalance <= 0 ? ' is-empty' : ''}`} aria-live="polite">
+              <span>اعتبار باقی‌مانده</span>
+              <strong>{walletBalance.toLocaleString('fa-IR')}</strong>
+            </div>
+            
             {walletBalance <= 0 && (
               <div className="workspace-inline-error" role="alert">
                 اعتبار شما تمام شده است. برای شروع تولید جدید، ابتدا اعتبار حساب را افزایش دهید.
