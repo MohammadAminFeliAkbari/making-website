@@ -1,4 +1,5 @@
-export type User = { id: string; email: string; createdAt: string };
+export type UserRole = 'ADMIN' | 'USER';
+export type User = { id: string; email: string; role: UserRole; createdAt: string; updatedAt?: string };
 export type Project = { id: string; name: string; folderName: string; status: 'CREATING'|'READY'|'FAILED'|'GENERATING'; buildStatus: 'PENDING'|'INSTALLING'|'BUILDING'|'SUCCESS'|'FAILED'; runtimeStatus: 'STOPPED'|'STARTING'|'RUNNING'|'CRASHED'|'FAILED'; previewPort: number|null; previewUrl: string|null; buildStartedAt: string|null; buildCompletedAt: string|null; runtimeStartedAt: string|null; lastBuildError: string|null; createdAt: string; updatedAt: string; balance?: number };
 export type ProjectTemplate = { id: string; name: string };
 export type Generation = { id: string; projectId: string; prompt: string; status: 'QUEUED'|'RUNNING'|'COMPLETED'|'FAILED'; stdout: string|null; stderr: string|null; exitCode: number|null; createdAt: string; completedAt: string|null };
@@ -51,6 +52,9 @@ export const authApi = {
   register: (email: string, password: string) => api<{ accessToken: string; user: User }>('/backend/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
   me: () => api<User>('/backend/auth/me'),
 };
+export const usersApi = {
+  changeRole: (userId: string, role: UserRole) => api<User>(`/backend/users/${encodeURIComponent(userId)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
+};
 export const projectsApi = {
   list: () => api<Project[]>('/backend/projects'),
   templates: () => api<ProjectTemplate[]>('/backend/projects/templates'),
@@ -72,4 +76,5 @@ export const generationsApi = {
 export const walletApi = {
   me: () => api<Wallet>('/backend/billing/wallet/me'),
   transactions: (page = 1, pageSize = 20) => api<CreditTransactionPage>(`/backend/billing/wallet/me/transactions?page=${page}&pageSize=${pageSize}`),
+  adjust: (userId: string, amount: number, reason: string) => api<{ wallet: { id: string; userId: string; balance: number }; transaction: CreditTransaction }>('/backend/billing/wallet/admin/adjust', { method: 'POST', body: JSON.stringify({ userId, amount, reason }) }),
 };

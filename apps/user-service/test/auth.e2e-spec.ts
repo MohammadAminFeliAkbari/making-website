@@ -17,10 +17,11 @@ describe('User auth endpoints (integration)', () => {
     passwordHash: string;
     createdAt: Date;
     updatedAt: Date;
+    role: 'ADMIN' | 'USER';
   }> = [];
   const prismaMock = {
     user: {
-      create: vi.fn(async ({ data }: { data: { email: string; passwordHash: string } }) => {
+      create: vi.fn(async ({ data }: { data: { email: string; passwordHash: string; role: 'ADMIN' | 'USER' } }) => {
         if (users.some((user) => user.email === data.email)) {
           throw new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
             code: 'P2002',
@@ -37,7 +38,7 @@ describe('User auth endpoints (integration)', () => {
         const user = users.find((candidate) => (where.email ? candidate.email === where.email : candidate.id === where.id));
         if (!user) return null;
         if (select) {
-          const safeUser = { id: user.id, email: user.email, createdAt: user.createdAt, updatedAt: user.updatedAt };
+          const safeUser = { id: user.id, email: user.email, createdAt: user.createdAt, updatedAt: user.updatedAt, role: user.role };
           return safeUser;
         }
         return user;
@@ -75,11 +76,13 @@ describe('User auth endpoints (integration)', () => {
   it('registers a user and returns a token and safe profile', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/auth/register')
-      .send({ email: ' Person@Example.com ', password: 'password123' })
+      .send({ email: ' Person@Example.com ', password: 'password123', role: 'ADMIN' })
       .expect(201);
 
     expect(response.body.accessToken).toEqual(expect.any(String));
     expect(response.body.user.email).toBe('person@example.com');
+    expect(response.body.user.role).toBe('USER');
+    expect(users[0].role).toBe('USER');
     expect(response.body.user).not.toHaveProperty('passwordHash');
     expect(users[0].passwordHash).not.toBe('password123');
     expect(await bcrypt.compare('password123', users[0].passwordHash)).toBe(true);
@@ -138,6 +141,22 @@ describe('User auth endpoints (integration)', () => {
       .expect(200);
 
     expect(response.body.email).toBe('person@example.com');
+    expect(response.body.role).toBe('USER');
     expect(response.body).not.toHaveProperty('passwordHash');
+  });
+
+  it('requires authentication and ADMIN role for role management', async () => {
+    await request(app.getHttpServer())
+      .patch(`/api/users/${randomUUID()}/role`)
+      .send({ role: 'ADMIN' })
+      .expect(401);
+    const registered = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email: 'ordinary@example.com', password: 'password123' });
+    await request(app.getHttpServer())
+      .patch(`/api/users/${randomUUID()}/role`)
+      .set('Authorization', `Bearer ${registered.body.accessToken}`)
+      .send({ role: 'ADMIN' })
+      .expect(403);
   });
 });

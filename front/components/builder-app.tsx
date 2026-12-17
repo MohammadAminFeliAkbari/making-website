@@ -15,6 +15,7 @@ import {
   LogOut,
   Plus,
   Search,
+  ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -161,7 +162,7 @@ export function BuilderApp({
             );
       tokenStore.set(result.accessToken);
       const next = new URLSearchParams(window.location.search).get('next');
-      router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : '/dashboard');
+      router.replace(next?.startsWith('/') && !next.startsWith('//') ? next : (authMode === 'login' && result.user.role === 'ADMIN' ? '/admin' : '/dashboard'));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -422,6 +423,12 @@ export function BuilderApp({
           <LayoutDashboard size={17} />
           نمای کلی
         </Link>
+        {user.role === 'ADMIN' && (
+          <Link href="/admin" className="nav-item">
+            <ShieldCheck size={17} />
+            مدیریت
+          </Link>
+        )}
         <button className="nav-item" onClick={() => setModal(true)}>
           <FilePlus2 size={17} />
           پروژه‌ها<kbd>⌘ K</kbd>

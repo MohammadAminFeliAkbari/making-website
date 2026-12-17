@@ -3,7 +3,9 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedUser } from '../../../../libs/auth/src/authenticated-user';
 import { CurrentUser } from '../../../../libs/auth/src/current-user.decorator';
 import { JwtAuthGuard } from '../../../../libs/auth/src/jwt-auth.guard';
-import { AdminGuard } from '../admin.guard';
+import { Roles } from '../../../../libs/auth/src/roles.decorator';
+import { RolesGuard } from '../../../../libs/auth/src/roles.guard';
+import { UserRole } from '../../../../libs/auth/src/user-role';
 import { AdjustWalletDto } from './wallet.dto';
 import { WalletService } from './wallet.service';
 
@@ -33,7 +35,8 @@ export class WalletController {
   }
 
   @Post('admin/adjust')
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
   adjust(
     @CurrentUser() _admin: AuthenticatedUser,
     @Body() body: AdjustWalletDto,

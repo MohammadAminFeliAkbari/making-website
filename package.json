@@ -23,9 +23,13 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:billing": "prisma migrate dev --schema apps/billing-service/prisma/schema.prisma",
     "db:migrate:billing:deploy": "prisma migrate deploy --schema apps/billing-service/prisma/schema.prisma",
+    "db:seed:admin": "prisma db seed",
     "test": "vitest run --config vitest.config.ts apps/user-service/src/auth/auth.service.spec.ts",
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
     "format": "prettier --write \"apps/**/*.ts\" \"libs/**/*.ts\""
+  },
+  "prisma": {
+    "seed": "node prisma/seed-admin.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

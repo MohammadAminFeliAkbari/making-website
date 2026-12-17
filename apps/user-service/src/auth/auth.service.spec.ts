@@ -13,6 +13,7 @@ describe('AuthService', () => {
     passwordHash: '$2b$12$hash',
     createdAt: new Date('2025-01-01T00:00:00.000Z'),
     updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+    role: 'USER' as const,
   };
   let service: AuthService;
   let prisma: {
@@ -45,10 +46,12 @@ describe('AuthService', () => {
     });
 
     expect(prisma.user.create).toHaveBeenCalledWith({
-      data: { email: 'person@example.com', passwordHash: expect.any(String) },
-      select: { id: true, email: true, createdAt: true, updatedAt: true },
+      data: { email: 'person@example.com', passwordHash: expect.any(String), role: 'USER' },
+      select: { id: true, email: true, createdAt: true, updatedAt: true, role: true },
     });
     expect(result.user).not.toHaveProperty('passwordHash');
+    expect(result.user.role).toBe('USER');
+    expect(jwt.signAsync).toHaveBeenCalledWith(expect.objectContaining({ role: 'USER' }));
     expect(
       await bcrypt.compare(
         'password123',

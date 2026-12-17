@@ -60,9 +60,10 @@ export class WalletService {
     const description = reason.trim();
     if (!description) throw new Error('Adjustment reason is required');
     return this.prisma.$transaction(async (transaction) => {
-      const wallet = await transaction.wallet.update({
+      const wallet = await transaction.wallet.upsert({
         where: { userId },
-        data: { balance: { increment: amount } },
+        create: { userId, balance: amount },
+        update: { balance: { increment: amount } },
         select: { id: true, userId: true, balance: true, updatedAt: true },
       });
       const creditTransaction = await transaction.creditTransaction.create({

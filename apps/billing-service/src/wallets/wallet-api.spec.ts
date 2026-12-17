@@ -52,9 +52,9 @@ describe('Wallet APIs', () => {
     );
   });
 
-  it('adjusts a wallet and records the reason in one transaction', async () => {
+  it('creates or adjusts a wallet and records the reason in one transaction', async () => {
     const transaction = {
-      wallet: { update: vi.fn().mockResolvedValue({ userId, balance: 600 }) },
+      wallet: { upsert: vi.fn().mockResolvedValue({ userId, balance: 600 }) },
       creditTransaction: { create: vi.fn().mockResolvedValue({ id: 'tx-1' }) },
     };
     const prisma = {
@@ -70,10 +70,11 @@ describe('Wallet APIs', () => {
     await service.adjustWallet(userId, 100, 'Support correction');
 
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(transaction.wallet.update).toHaveBeenCalledWith(
+    expect(transaction.wallet.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId },
-        data: { balance: { increment: 100 } },
+        create: { userId, balance: 100 },
+        update: { balance: { increment: 100 } },
       }),
     );
     expect(transaction.creditTransaction.create).toHaveBeenCalledWith(

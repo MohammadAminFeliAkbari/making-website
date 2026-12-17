@@ -34,7 +34,7 @@ Project Manager checks Billing synchronously before publishing a generation requ
 
 The Compose PostgreSQL host port is `5000`; RabbitMQ uses `5672`. Replace the development JWT secret in `.env`. Set `RABBITMQ_CONSUMER_ENABLED=true` to enable the project and generation event consumers. Ensure the `gapcode` executable is on `PATH` for AI generation.
 
-Billing user endpoints require a bearer token and derive the user ID from JWT claims: `GET /api/wallet/me` returns the balance and `GET /api/wallet/me/transactions?page=1&pageSize=20` returns paginated ledger history. Administrators configured in the comma-separated `ADMIN_EMAILS` environment variable may use `POST /api/wallet/admin/adjust` with `{ "userId", "amount", "reason" }`; every adjustment is recorded atomically as an immutable ledger entry.
+Billing user endpoints require a bearer token and derive the user ID from JWT claims: `GET /api/wallet/me` returns the balance and `GET /api/wallet/me/transactions?page=1&pageSize=20` returns paginated ledger history. Users with the `ADMIN` role may use `POST /api/wallet/admin/adjust` with `{ "userId", "amount", "reason" }`; every adjustment is recorded atomically as an immutable ledger entry.
 
 Start each backend service in its own terminal from the repository root:
 
@@ -107,6 +107,7 @@ Prisma schema and SQL migrations are in `prisma/`.
 npm run db:generate
 npm run db:migrate       # local development migration
 npm run db:migrate:deploy # apply committed migrations in deployment
+npm run db:seed:admin    # create/promote the ADMIN_EMAIL account
 npm test
 npm run test:e2e
 npm run typecheck
