@@ -7,6 +7,8 @@ import { WalletsModule } from './wallets/wallets.module';
 import { BillingController } from './billing.controller';
 import { SettlementModule } from './settlement/settlement.module';
 import { AuthModule } from '../../../libs/auth/src/auth.module';
+import { PackagesModule } from './packages/packages.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -17,6 +19,8 @@ import { AuthModule } from '../../../libs/auth/src/auth.module';
     WalletsModule,
     SettlementModule,
     AuthModule,
+    PackagesModule,
+    PaymentsModule,
   ],
   controllers: [BillingController],
 })

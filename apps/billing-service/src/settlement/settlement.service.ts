@@ -55,10 +55,13 @@ export class SettlementService {
             status: usage.status,
           },
         });
-        await transaction.wallet.update({
+        const debited = await transaction.wallet.updateMany({
           where: { userId: usage.userId },
           data: { balance: { decrement: chargedCredits } },
         });
+        if (debited.count !== 1) {
+          throw new Error(`Wallet not found for usage settlement: ${usage.userId}`);
+        }
         await transaction.creditTransaction.create({
           data: {
             userId: usage.userId,

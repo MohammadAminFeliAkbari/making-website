@@ -12,12 +12,23 @@ enum CreditTransactionType {
   SIGNUP_BONUS
   GENERATION_USAGE
   ADMIN_ADJUSTMENT
+  PACKAGE_PURCHASE
 }
 
 enum AIUsageStatus {
   PENDING
   COMPLETED
   FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+  EXPIRED
 }
 
 model Wallet {
@@ -78,4 +89,46 @@ model ModelPricing {
 
   @@unique([provider, model, pricingVersion])
   @@index([provider, model])
+}
+
+model CreditPackage {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  description  String
+  creditAmount Int
+  price        Decimal  @db.Decimal(18, 2)
+  currency     String   @default("USD") @db.VarChar(3)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  payments     Payment[]
+
+  @@index([isActive, createdAt])
+}
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid
+  packageId         String?       @db.Uuid
+  package           CreditPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageName       String
+  amount            Decimal       @db.Decimal(18, 2)
+  currency          String        @db.VarChar(3)
+  creditAmount      Int
+  status            PaymentStatus @default(PENDING)
+  provider          String
+  authority         String?
+  providerReference String?
+  trackingCode      String?
+  idempotencyKey    String
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([provider, authority])
+  @@index([status, createdAt])
+  @@unique([userId, idempotencyKey])
+  @@unique([provider, authority])
+  @@unique([provider, providerReference])
 }

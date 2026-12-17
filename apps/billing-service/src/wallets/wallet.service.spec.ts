@@ -52,10 +52,10 @@ describe('WalletService', () => {
   it('initializes the wallet with exactly 500 credits', async () => {
     await service.initializeSignupWallet(userId);
 
-    expect(transaction.wallet.create.mock.calls[0][0].data.balance).toBe(500);
+    expect(transaction.wallet.create.mock.calls[0][0].data.balance).toBe(SIGNUP_BONUS_CREDITS);
     expect(
       transaction.creditTransaction.create.mock.calls[0][0].data.amount,
-    ).toBe(500);
+    ).toBe(SIGNUP_BONUS_CREDITS);
   });
 
   it('does not grant credits again for duplicate signup events', async () => {

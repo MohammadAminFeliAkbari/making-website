@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../generated/prisma';
 import { BillingPrismaService } from '../prisma.service';
 import { randomUUID } from 'node:crypto';
 
-export const SIGNUP_BONUS_CREDITS = 100;
+export const SIGNUP_BONUS_CREDITS = 10;
 
 @Injectable()
 export class WalletService {
@@ -17,6 +17,23 @@ export class WalletService {
       select: { balance: true },
     });
     return { balance: wallet?.balance ?? 0 };
+  }
+
+  async getSummary(userId: string) {
+    const [wallet, totals, packageTransactions] = await Promise.all([
+      this.prisma.wallet.findUnique({ where: { userId }, select: { balance: true } }),
+      this.prisma.creditTransaction.groupBy({ by: ['type'], where: { userId }, _sum: { amount: true } }),
+      this.prisma.creditTransaction.findMany({ where: { userId, type: 'PACKAGE_PURCHASE' }, select: { amount: true, description: true } }),
+    ]);
+    const sum = (type: string) => totals.find((item) => item.type === type)?._sum.amount ?? 0;
+    const freePackageCredits = packageTransactions.filter((item) => item.description.startsWith('Free credit package purchase:')).reduce((total, item) => total + item.amount, 0);
+    const paidPackageCredits = packageTransactions.filter((item) => !item.description.startsWith('Free credit package purchase:')).reduce((total, item) => total + item.amount, 0);
+    return {
+      balance: wallet?.balance ?? 0,
+      purchasedCredits: paidPackageCredits,
+      consumedCredits: Math.abs(Math.min(0, sum('GENERATION_USAGE'))),
+      freeCredits: sum('SIGNUP_BONUS') + freePackageCredits,
+    };
   }
 
   async listTransactions(
@@ -57,15 +74,27 @@ export class WalletService {
   }
 
   async adjustWallet(userId: string, amount: number, reason: string) {
+    if (!Number.isSafeInteger(amount) || amount === 0 || Math.abs(amount) > 2_147_483_647) {
+      throw new BadRequestException('Adjustment amount must be a non-zero 32-bit integer');
+    }
     const description = reason.trim();
-    if (!description) throw new Error('Adjustment reason is required');
+    if (!description) throw new BadRequestException('Adjustment reason is required');
     return this.prisma.$transaction(async (transaction) => {
-      const wallet = await transaction.wallet.upsert({
-        where: { userId },
-        create: { userId, balance: amount },
-        update: { balance: { increment: amount } },
-        select: { id: true, userId: true, balance: true, updatedAt: true },
-      });
+      let wallet;
+      if (amount < 0) {
+        const changed = await transaction.wallet.updateMany({
+          where: { userId, balance: { gte: Math.abs(amount) } },
+          data: { balance: { decrement: Math.abs(amount) } },
+        });
+        if (changed.count !== 1) throw new BadRequestException('Wallet adjustment would make the balance negative');
+        wallet = await transaction.wallet.findUnique({ where: { userId } });
+      } else {
+        wallet = await transaction.wallet.upsert({
+          where: { userId },
+          create: { userId, balance: amount },
+          update: { balance: { increment: amount } },
+        });
+      }
       const creditTransaction = await transaction.creditTransaction.create({
         data: {
           userId,

@@ -1,0 +1,2 @@
+ALTER TABLE "Payment" ADD COLUMN "packageName" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Payment" ALTER COLUMN "packageName" DROP DEFAULT;

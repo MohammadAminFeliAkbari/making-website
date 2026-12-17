@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Coins, LoaderCircle, LogOut, ShieldCheck, UserCog } from 'lucide-react';
 import { authApi, tokenStore, UserRole, usersApi, walletApi } from '@/lib/api';
+import { CreditPaymentAdmin } from '@/components/credit-payment-admin';
 
 export function AdminDashboard() {
   const router = useRouter();
@@ -128,6 +129,7 @@ export function AdminDashboard() {
             </form>
           </section>
         </div>
+        <CreditPaymentAdmin />
         <p className="admin-footnote">هر دو عملیات در سرویس مربوطه ثبت می‌شوند و برای اجرا به نقش ADMIN معتبر نیاز دارند.</p>
       </section>
     </main>

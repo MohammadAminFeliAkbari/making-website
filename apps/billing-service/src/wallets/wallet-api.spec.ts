@@ -95,4 +95,15 @@ describe('Wallet APIs', () => {
       'Adjustment reason is required',
     );
   });
+
+  it('rejects a negative admin adjustment that exceeds the wallet balance', async () => {
+    const transaction = {
+      wallet: { updateMany: vi.fn().mockResolvedValue({ count: 0 }), findUnique: vi.fn() },
+      creditTransaction: { create: vi.fn() },
+    };
+    const prisma = { $transaction: vi.fn((callback: (tx: typeof transaction) => Promise<unknown>) => callback(transaction)) };
+    const service = new WalletService(prisma as unknown as BillingPrismaService);
+    await expect(service.adjustWallet(userId, -10, 'Correction')).rejects.toThrow('balance negative');
+    expect(transaction.creditTransaction.create).not.toHaveBeenCalled();
+  });
 });

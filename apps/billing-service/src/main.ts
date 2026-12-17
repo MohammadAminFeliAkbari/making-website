@@ -11,7 +11,7 @@ async function bootstrap(): Promise<void> {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Website Builder Billing Service')
     .setDescription(
-      'Wallets, credit transactions, AI usage, and model pricing.',
+      'Wallets, credit packages, payments, credit transactions, AI usage, and model pricing.',
     )
     .setVersion('1.0.0')
     .build();

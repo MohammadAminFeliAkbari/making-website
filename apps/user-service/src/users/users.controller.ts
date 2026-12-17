@@ -1,4 +1,4 @@
-import { Body, Controller, Param, ParseUUIDPipe, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query, UseGuards } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBearerAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { AuthenticatedUser } from '../../../../libs/auth/src/authenticated-user';
 import { CurrentUser } from '../../../../libs/auth/src/current-user.decorator';
@@ -14,6 +14,13 @@ import { UsersService } from './users.service';
 @Controller('users')
 export class UsersController {
   constructor(private readonly users: UsersService) {}
+
+  @Get('admin/lookup')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Find a user by exact email for administrative lookup' })
+  @ApiOkResponse({ description: 'Safe user identity for an ADMIN payment search' })
+  lookup(@Query('email') email: string) { return this.users.findByEmail(email); }
 
   @Patch(':userId/role')
   @UseGuards(JwtAuthGuard, RolesGuard)

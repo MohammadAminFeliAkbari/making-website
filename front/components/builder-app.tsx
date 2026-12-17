@@ -33,6 +33,7 @@ import {
   CreditTransaction,
 } from '@/lib/api';
 import { ProjectWorkspace } from '@/components/workspace/project-workspace';
+import { CreditStoreWallet } from '@/components/credit-store-wallet';
 
 export function BuilderApp({
   projectId,
@@ -66,11 +67,15 @@ export function BuilderApp({
     lastBuildError: string | null;
   } | null>(null);
 
+  const updateWalletBalance = useCallback((balance: number) => {
+    setWallet((current) => ({ ...current, balance }));
+  }, []);
+
   const refresh = useCallback(async () => {
     const [me, list, currentWallet, transactionPage] = await Promise.all([
       authApi.me(),
       projectsApi.list(),
-      walletApi.me(),
+      walletApi.summary(),
       walletApi.transactions(1, 8),
     ]);
     setUser(me);
@@ -127,7 +132,7 @@ export function BuilderApp({
           projectsApi.get(projectId),
           projectsApi.preview(projectId),
           projectsApi.logs(projectId),
-          walletApi.me(),
+          walletApi.summary(),
         ]);
         setJobs(list);
         setProject({ ...item, ...runtime });
@@ -559,25 +564,7 @@ export function BuilderApp({
                 </span>
               </div>
             </div>
-            <section className="billing-panel" aria-labelledby="billing-heading">
-              <div className="billing-summary">
-                <span className="eyebrow" id="billing-heading">اعتبار حساب</span>
-                <strong>{wallet.balance.toLocaleString('fa-IR')}</strong>
-                <small>اعتبار قابل استفاده برای تولید وب‌سایت</small>
-              </div>
-              <div className="billing-history">
-                <div className="billing-history-heading">
-                  <span className="eyebrow">تاریخچه تراکنش‌ها</span>
-                  <span>{transactions.length.toLocaleString('fa-IR')} تراکنش اخیر</span>
-                </div>
-                {transactions.length === 0 ? <p>هنوز تراکنشی ثبت نشده است.</p> : transactions.map((transaction) => (
-                  <div className="billing-transaction" key={transaction.id}>
-                    <span><b>{transaction.description}</b><small>{new Date(transaction.createdAt).toLocaleDateString('fa-IR')}</small></span>
-                    <strong className={transaction.amount >= 0 ? 'credit-positive' : 'credit-negative'}>{transaction.amount > 0 ? '+' : ''}{transaction.amount.toLocaleString('fa-IR')}</strong>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <CreditStoreWallet onBalance={updateWalletBalance} />
             <div className="list-header">
               <div>
                 <span className="eyebrow">فضای کاری شما</span>

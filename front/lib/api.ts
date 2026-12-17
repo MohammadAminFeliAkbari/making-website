@@ -3,9 +3,12 @@ export type User = { id: string; email: string; role: UserRole; createdAt: strin
 export type Project = { id: string; name: string; folderName: string; status: 'CREATING'|'READY'|'FAILED'|'GENERATING'; buildStatus: 'PENDING'|'INSTALLING'|'BUILDING'|'SUCCESS'|'FAILED'; runtimeStatus: 'STOPPED'|'STARTING'|'RUNNING'|'CRASHED'|'FAILED'; previewPort: number|null; previewUrl: string|null; buildStartedAt: string|null; buildCompletedAt: string|null; runtimeStartedAt: string|null; lastBuildError: string|null; createdAt: string; updatedAt: string; balance?: number };
 export type ProjectTemplate = { id: string; name: string };
 export type Generation = { id: string; projectId: string; prompt: string; status: 'QUEUED'|'RUNNING'|'COMPLETED'|'FAILED'; stdout: string|null; stderr: string|null; exitCode: number|null; createdAt: string; completedAt: string|null };
-export type Wallet = { balance: number };
-export type CreditTransaction = { id: string; generationId: string|null; amount: number; type: 'SIGNUP_BONUS'|'GENERATION_USAGE'|'ADMIN_ADJUSTMENT'; description: string; createdAt: string };
+export type Wallet = { balance: number; purchasedCredits?: number; consumedCredits?: number; freeCredits?: number };
+export type CreditTransaction = { id: string; generationId: string|null; amount: number; type: 'SIGNUP_BONUS'|'GENERATION_USAGE'|'ADMIN_ADJUSTMENT'|'PACKAGE_PURCHASE'; description: string; createdAt: string };
 export type CreditTransactionPage = { transactions: CreditTransaction[]; page: number; pageSize: number; total: number; totalPages: number };
+export type CreditPackage = { id: string; name: string; description: string; creditAmount: number; price: string | number; currency: string; isActive: boolean; createdAt: string; updatedAt: string };
+export type PaymentStatus = 'PENDING'|'PROCESSING'|'PAID'|'FAILED'|'CANCELLED'|'REFUNDED'|'EXPIRED';
+export type Payment = { id: string; userId: string; packageId: string|null; packageName: string; amount: string|number; currency: string; creditAmount: number; status: PaymentStatus; provider: string; providerReference: string|null; trackingCode: string|null; paidAt: string|null; createdAt: string };
 
 const tokenKey = 'forma.accessToken';
 export const tokenStore = {
@@ -54,6 +57,7 @@ export const authApi = {
 };
 export const usersApi = {
   changeRole: (userId: string, role: UserRole) => api<User>(`/backend/users/${encodeURIComponent(userId)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
+  lookupByEmail: (email: string) => api<Pick<User, 'id'|'email'>>(`/backend/users/admin/lookup?email=${encodeURIComponent(email)}`),
 };
 export const projectsApi = {
   list: () => api<Project[]>('/backend/projects'),
@@ -75,6 +79,26 @@ export const generationsApi = {
 };
 export const walletApi = {
   me: () => api<Wallet>('/backend/billing/wallet/me'),
+  summary: () => api<Wallet>('/backend/billing/wallet/me/summary'),
   transactions: (page = 1, pageSize = 20) => api<CreditTransactionPage>(`/backend/billing/wallet/me/transactions?page=${page}&pageSize=${pageSize}`),
   adjust: (userId: string, amount: number, reason: string) => api<{ wallet: { id: string; userId: string; balance: number }; transaction: CreditTransaction }>('/backend/billing/wallet/admin/adjust', { method: 'POST', body: JSON.stringify({ userId, amount, reason }) }),
+};
+export const packagesApi = {
+  active: () => api<CreditPackage[]>('/backend/billing/packages'),
+  purchase: (packageId: string, idempotencyKey: string) => api<PackagePurchaseResult>(`/backend/billing/packages/${encodeURIComponent(packageId)}/purchase`, { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey } }),
+  list: () => api<CreditPackage[]>('/backend/billing/packages/admin'),
+  get: (id: string) => api<CreditPackage>(`/backend/billing/packages/${encodeURIComponent(id)}`),
+  create: (input: Omit<CreditPackage, 'id'|'createdAt'|'updatedAt'>) => api<CreditPackage>('/backend/billing/packages', { method: 'POST', body: JSON.stringify(input) }),
+  update: (id: string, input: Partial<Omit<CreditPackage, 'id'|'createdAt'|'updatedAt'>>) => api<CreditPackage>(`/backend/billing/packages/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(input) }),
+  status: (id: string, isActive: boolean) => api<CreditPackage>(`/backend/billing/packages/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: JSON.stringify({ isActive }) }),
+  deactivate: (id: string) => api<CreditPackage>(`/backend/billing/packages/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+};
+export type PackagePurchaseResult = { success: boolean; type: 'FREE'|'PAID'; status: string; creditedAmount?: number; newWalletBalance?: number; paymentId?: string; redirectUrl?: string; purchase?: { paymentId: string; packageId: string|null; packageName: string; price: string|number; currency: string; purchasedAt: string|null } };
+export type PaymentRecord = Payment & { authority?: string|null; idempotencyKey?: string };
+export const paymentsApi = {
+  mine: (paymentId: string) => api<PaymentRecord>(`/backend/billing/payments/me/${encodeURIComponent(paymentId)}`),
+  adminList: (filters: { search?: string; status?: PaymentStatus; provider?: string; from?: string; to?: string } = {}) => {
+    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => Boolean(value)) as [string, string][]);
+    return api<Payment[]>(`/backend/billing/payments/admin${query.size ? `?${query}` : ''}`);
+  },
 };

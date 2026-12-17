@@ -21,6 +21,11 @@ export class WalletController {
     return this.wallets.getWallet(user.sub);
   }
 
+  @Get('me/summary')
+  getMySummary(@CurrentUser() user: AuthenticatedUser) {
+    return this.wallets.getSummary(user.sub);
+  }
+
   @Get('me/transactions')
   getMyTransactions(
     @CurrentUser() user: AuthenticatedUser,

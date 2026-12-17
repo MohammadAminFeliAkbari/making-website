@@ -21,7 +21,7 @@ describe('SettlementService', () => {
   beforeEach(() => {
     transaction = {
       aIUsage: { findUnique: vi.fn().mockResolvedValue(null), create: vi.fn() },
-      wallet: { update: vi.fn() },
+      wallet: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       creditTransaction: { create: vi.fn() },
     };
     prisma = {
@@ -54,8 +54,8 @@ describe('SettlementService', () => {
         }),
       }),
     );
-    expect(transaction.wallet.update).toHaveBeenCalledWith({
-      where: { userId: usage.userId },
+    expect(transaction.wallet.updateMany).toHaveBeenCalledWith({
+      where: { userId: usage.userId, balance: { gte: credits } },
       data: { balance: { decrement: credits } },
     });
     expect(transaction.creditTransaction.create).toHaveBeenCalledWith(
@@ -76,7 +76,7 @@ describe('SettlementService', () => {
     await service.settle(usage);
 
     expect(transaction.aIUsage.create).toHaveBeenCalledTimes(1);
-    expect(transaction.wallet.update).toHaveBeenCalledTimes(1);
+    expect(transaction.wallet.updateMany).toHaveBeenCalledTimes(1);
     expect(transaction.creditTransaction.create).toHaveBeenCalledTimes(1);
   });
 
@@ -91,17 +91,15 @@ describe('SettlementService', () => {
 
   it('charges failed generations when GapCode reports usage', async () => {
     await service.settle({ ...usage, status: 'FAILED' });
-    expect(transaction.wallet.update).toHaveBeenCalledWith({
-      where: { userId: usage.userId },
+    expect(transaction.wallet.updateMany).toHaveBeenCalledWith({
+      where: { userId: usage.userId, balance: { gte: 21 } },
       data: { balance: { decrement: 21 } },
     });
   });
 
-  it('allows the wallet balance to become negative', async () => {
-    await service.settle({ ...usage, tokensUsed: 10000, totalTokens: 10000 });
-    expect(transaction.wallet.update).toHaveBeenCalledWith({
-      where: { userId: usage.userId },
-      data: { balance: { decrement: 10 } },
-    });
+  it('does not debit when the available balance is insufficient', async () => {
+    transaction.wallet.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.settle({ ...usage, tokensUsed: 10000, totalTokens: 10000 })).rejects.toThrow('Insufficient wallet balance');
+    expect(transaction.creditTransaction.create).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,12 @@ import { UserRole } from '../../../../libs/auth/src/user-role';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findByEmail(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true, email: true } });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
   async changeRole(actorId: string, userId: string, role: UserRole) {
     if (actorId === userId) throw new ForbiddenException('Administrators cannot change their own role');
     const target = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } });

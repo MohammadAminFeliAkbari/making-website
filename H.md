@@ -117,7 +117,7 @@ flowchart TB
 
 ## 5. Frontend Architecture
 
-The frontend is a client-oriented Next.js App Router application. Routes include `/`, `/auth/login`, `/auth/register`, `/dashboard`, `/admin`, `/create`, `/project/[projectId]`, and `/projects/[id]`; `front/app/layout.tsx` is the root layout. UI logic is organized in `front/components/` (`home-page`, `builder-app`, `admin-dashboard`, `create-from-prompt`, `workspace/project-workspace`). The admin route calls User Service `GET /api/auth/me` before rendering and exposes the existing user role and wallet adjustment operations to ADMIN users. This is a UI convenience; backend guards enforce authorization. No separate state-management library is present; pages/components and browser session storage hold state.
+The frontend is a client-oriented Next.js App Router application. Routes include `/`, `/auth/login`, `/auth/register`, `/dashboard`, `/admin`, `/create`, `/project/[projectId]`, and `/projects/[id]`; `front/app/layout.tsx` is the root layout. UI logic is organized in `front/components/` (`home-page`, `builder-app`, `admin-dashboard`, `credit-payment-admin`, `create-from-prompt`, `workspace/project-workspace`). The admin route calls User Service `GET /api/auth/me` before rendering and exposes role/wallet, credit package, and payment management to ADMIN users. Billing package routes and the new read-only admin payment list enforce backend ADMIN authorization. No separate state-management library is present; pages/components and browser session storage hold state.
 
 `front/lib/api.ts` centralizes typed fetch calls. `tokenStore` uses `sessionStorage` key `forma.accessToken`; requests include JSON content type and bearer token, disable cache, clear token and redirect on 401, and throw `ApiError` for non-success. ZIP downloads use a separate blob path. API endpoint paths used are listed in section 16. The Next rewrites map to service URLs from `USER_SERVICE_URL`, `PROJECT_MANAGER_URL`, `AI_GENERATION_URL`, `BILLING_SERVICE_URL` (localhost defaults 3001–3004).
 
@@ -326,6 +326,9 @@ Names below are sourced from `.env.example`, frontend example, and configuration
 | `PREVIEW_PORT_START`, `PREVIEW_PORT_END` | Project Manager | Preview port allocation range | Optional defaults |
 | `BILLING_SERVICE_URL` | Project Manager | Eligibility HTTP target | No (localhost default) |
 | `BILLING_REQUEST_TIMEOUT_MS` | Project Manager | Billing call timeout | Optional |
+| `BILLING_PUBLIC_URL` | Billing | Public callback URL registered with payment provider | Required for paid checkout |
+| `BILLING_RETURN_URL` | Billing | Frontend URL after provider callback | Defaults to local dashboard; set to HTTPS frontend URL in production |
+| `ZARINPAL_MERCHANT_ID`, `ZARINPAL_SANDBOX` | Billing | Provider credentials and sandbox selection | Merchant ID required for paid checkout; use production secret storage |
 | `ADMIN_EMAIL` | Admin seed | Email for `npm run db:seed:admin` | Required to run seed |
 | `ADMIN_PASSWORD` | Admin seed | Initial password for a newly created admin | Required to run seed; 8+ characters |
 | `USER_SERVICE_URL`, `PROJECT_MANAGER_URL`, `AI_GENERATION_URL` | Next.js | Rewrite targets | No; localhost defaults |
@@ -382,11 +385,16 @@ The wallet controller is JWT guarded; admin adjustment also requires the JWT `AD
 | Method and URL | Auth | Purpose / input |
 |---|---|---|
 | `GET /api/wallet/me` | Yes | Current wallet/balance |
+| `GET /api/wallet/me/summary` | Yes | Balance plus purchased, consumed, and free credit totals from the ledger |
 | `GET /api/wallet/me/transactions?page=&pageSize=` | Yes | Paginated ledger |
+| `GET /api/packages` | Yes | Active packages available to users |
+| `POST /api/packages/:packageId/purchase` | Yes | Claim free package or create paid checkout; requires `Idempotency-Key` header |
+| `GET /api/payments/me/:paymentId` | Yes | Retrieve authenticated user's verified payment status |
+| `GET /api/payments/callback/:provider` | Provider callback | Verifies callback server-side then redirects to `BILLING_RETURN_URL` with payment ID |
 | `POST /api/wallet/admin/adjust` | JWT + ADMIN role | DTO `{userId, amount, reason}` |
 | `GET /api/health` | No | Liveness |
 
-`front/lib/api.ts` calls generation list without pagination parameters by default and project/billing endpoints through the corresponding Next rewrite. Internal HTTP endpoint for billing eligibility is called by Project Manager; it is not exposed as a frontend API and is determined by the billing controller implementation.
+`front/lib/api.ts` calls generation list without pagination parameters by default and project/billing endpoints through the corresponding Next rewrite. The dashboard's Buy Credits section loads active packages, ledger summary and paginated transactions. Payment return query values are used only to locate a payment; the frontend fetches the authenticated payment record and trusts its backend status. Internal HTTP endpoint for billing eligibility is called by Project Manager; it is not exposed as a frontend API and is determined by the billing controller implementation.
 
 ## 17. Error Handling and Logging
 
@@ -394,7 +402,7 @@ Nest standard exceptions handle HTTP failures; DTO validation returns framework 
 
 ## 18. Testing
 
-Vitest is used with root unit/E2E configs; role tests cover role claim issuance, role guard allow/deny and unrestricted behavior, role changes, self-change prevention, and missing targets. `npm test` runs only the user auth service unit spec; `npm run test:e2e` runs `vitest.config.e2e.ts`. There is no evidence of a complete integration suite covering all broker/database workflows or frontend tests. Scripts: `npm run typecheck`, `npm test`, `npm run test:e2e`.
+Vitest is used with root unit/E2E configs; billing unit tests cover payment callback verification, idempotency, concurrent settlement claims, duplicate free claims, package snapshot crediting, wallet debit guards, and role allow/deny. `npm test` runs only the user auth service unit spec; `npm run test:e2e` runs `vitest.config.e2e.ts`. There is no complete live-provider/database concurrency suite or frontend test harness. Billing event processing nacks failed messages without requeue and has no configured DLQ; failed usage events can remain uncharged even though the transaction itself rolls back. Scripts: `npm run typecheck`, `npm test`, `npm run test:e2e`.
 
 ## 19. Build, Run and Development Guide
 
