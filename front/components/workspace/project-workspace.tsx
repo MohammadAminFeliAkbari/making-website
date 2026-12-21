@@ -536,6 +536,9 @@ export function ProjectWorkspace({
             {walletBalance <= 0 && (
               <div className="workspace-inline-error" role="alert">
                 اعتبار شما تمام شده است. برای شروع تولید جدید، ابتدا اعتبار حساب را افزایش دهید.
+                {walletBalance < 0 && (
+                  <Link className="workspace-credit-link" href="/buyCredit">افزایش اعتبار</Link>
+                )}
               </div>
             )}
 

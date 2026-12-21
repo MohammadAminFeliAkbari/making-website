@@ -60,7 +60,7 @@ export class PaymentsService {
         const claimed = await tx.payment.findFirst({
           where: { userId, packageId: creditPackage.id, provider: 'free', status: 'PAID' },
         });
-        if (claimed) throw new ConflictException('This free package has already been claimed');
+        if (claimed) throw new ConflictException('این بسته رایگان پیش‌تر دریافت شده است.');
         const created = await tx.payment.create({ data: {
           userId,
           packageId: creditPackage.id,
@@ -97,7 +97,7 @@ export class PaymentsService {
             return this.checkoutResult(sameRequest);
           }
           const alreadyClaimed = await this.prisma.payment.findFirst({ where: { userId, packageId: dto.packageId, provider: 'free', status: 'PAID' } });
-          if (alreadyClaimed) throw new ConflictException('This free package has already been claimed');
+          if (alreadyClaimed) throw new ConflictException('این بسته رایگان پیش‌تر دریافت شده است.');
         }
         throw error;
       }

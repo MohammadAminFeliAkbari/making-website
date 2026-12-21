@@ -990,3 +990,19 @@
 .workspace-credit-empty {
   margin-bottom: 7px;
 }
+.workspace-credit-link {
+  display: inline-flex;
+  margin-inline-start: 10px;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.buy-credit-page {
+  width: min(1120px, calc(100% - 32px));
+  margin: 32px auto;
+}
+.buy-credit-header {
+  margin-bottom: 24px;
+}
+.buy-credit-header h1 { margin: 20px 0 8px; }
+.buy-credit-header p { color: var(--muted); }
