@@ -47,6 +47,15 @@
 .admin-tabs button, .admin-secondary, .admin-danger { border: 1px solid #e2dfe9; background: #fff; color: #514d59; border-radius: 8px; padding: 9px 13px; font-size: 12px; }
 .admin-tabs button.active { background: #6958d0; color: white; border-color: #6958d0; }
 .admin-finance-grid { display: grid; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); gap: 18px; }
+.admin-users-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; }
+.admin-users-heading h2, .admin-users-heading p { margin: 0; }
+.admin-users-heading p { color: #817d89; margin-top: 5px; font-size: 12px; }
+.admin-users-heading input { width: min(320px, 100%); min-height: 40px; padding: 0 11px; border: 1px solid #e2dfe9; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; }
+.admin-users-table-wrap { overflow-x: auto; }
+.admin-users-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 12px; }
+.admin-users-table th, .admin-users-table td { padding: 12px 10px; border-bottom: 1px solid #eeeaf2; }
+.admin-users-table th { color: #817d89; font-weight: 600; white-space: nowrap; }
+.admin-users-table td[dir="ltr"] { text-align: left; white-space: nowrap; font-size: 11px; }
 .admin-record-list { display: grid; gap: 10px; margin-top: 16px; }
 .admin-record { border: 1px solid #eeeaf2; border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
 .admin-record p, .admin-record small { display: block; color: #817d89; margin: 6px 0; font-size: 12px; overflow-wrap: anywhere; }
@@ -74,4 +83,5 @@
     .admin-finance-grid { grid-template-columns: 1fr; }
     .admin-tool-card { padding: 19px; }
     .admin-record { flex-direction: column; }
+    .admin-users-heading { align-items: stretch; flex-direction: column; }
 }

@@ -15,6 +15,13 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
+  @Get('admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'List safe user profiles for administrators' })
+  @ApiOkResponse({ description: 'Safe user profiles: id, email, role, and createdAt.' })
+  listUsers() { return this.users.listUsers(); }
+
   @Get('admin/lookup')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)

@@ -56,6 +56,7 @@ export const authApi = {
   me: () => api<User>('/backend/auth/me'),
 };
 export const usersApi = {
+  list: () => api<User[]>('/backend/users/admin'),
   changeRole: (userId: string, role: UserRole) => api<User>(`/backend/users/${encodeURIComponent(userId)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }),
   lookupByEmail: (email: string) => api<Pick<User, 'id'|'email'>>(`/backend/users/admin/lookup?email=${encodeURIComponent(email)}`),
 };

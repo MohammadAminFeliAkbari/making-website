@@ -86,7 +86,7 @@ export function AdminDashboard() {
     <section className="admin-content" dir="rtl">
         <div className="admin-welcome">
           <span className="admin-kicker"><ShieldCheck size={15} /> پنل مدیریت</span>
-          <h1>مدیریت Forma</h1>
+          <h1>مدیریت سایت</h1>
           <p>عملیات مدیریتی موجود را از اینجا انجام دهید. دسترسی هر عملیات در سرور بررسی می‌شود.</p>
         </div>
 
@@ -115,7 +115,7 @@ export function AdminDashboard() {
           </section>
         </div>
         <CreditPaymentAdmin />
-        <p className="admin-footnote">هر دو عملیات در سرویس مربوطه ثبت می‌شوند و برای اجرا به نقش ADMIN معتبر نیاز دارند.</p>
+        <p className="admin-footnote">تغییر نقش، تنظیم اعتبار، مدیریت بسته‌ها و مشاهدهٔ پرداخت‌ها و کاربران به دسترسی مدیر نیاز دارند.</p>
     </section>
   );
 }

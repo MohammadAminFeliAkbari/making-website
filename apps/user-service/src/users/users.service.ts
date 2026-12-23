@@ -6,6 +6,13 @@ import { UserRole } from '../../../../libs/auth/src/user-role';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  listUsers() {
+    return this.prisma.user.findMany({
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, email: true, role: true, createdAt: true },
+    });
+  }
+
   async findByEmail(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { id: true, email: true } });
     if (!user) throw new NotFoundException('User not found');
