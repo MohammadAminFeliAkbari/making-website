@@ -1,5 +1,5 @@
-import { AdminDashboard } from '@/components/admin-dashboard';
+import { BuilderApp } from '@/components/builder-app';
 
 export default function AdminPage() {
-  return <AdminDashboard />;
+  return <BuilderApp pageMode="admin" />;
 }

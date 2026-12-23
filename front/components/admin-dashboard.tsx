@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Coins, LoaderCircle, LogOut, ShieldCheck, UserCog } from 'lucide-react';
+import { Coins, LoaderCircle, ShieldCheck, UserCog } from 'lucide-react';
 import { authApi, tokenStore, UserRole, usersApi, walletApi } from '@/lib/api';
 import { CreditPaymentAdmin } from '@/components/credit-payment-admin';
 
@@ -79,26 +78,12 @@ export function AdminDashboard() {
     }
   }
 
-  function logout() {
-    tokenStore.clear();
-    router.replace('/auth/login');
-  }
-
   if (checking) {
     return <main className="admin-loading" dir="rtl"><LoaderCircle className="spin" size={22} /> در حال بررسی دسترسی…</main>;
   }
 
   return (
-    <main className="admin-shell" dir="rtl">
-      <header className="admin-header">
-        <Link href="/" className="brand"><span className="brand-mark"><ShieldCheck size={18} /></span>forma</Link>
-        <div className="admin-header-actions">
-          <Link href="/dashboard" className="admin-back-link">بازگشت به فضای کاری <ArrowLeft size={16} /></Link>
-          <button type="button" className="admin-logout" onClick={logout} aria-label="خروج"><LogOut size={17} /></button>
-        </div>
-      </header>
-
-      <section className="admin-content">
+    <section className="admin-content" dir="rtl">
         <div className="admin-welcome">
           <span className="admin-kicker"><ShieldCheck size={15} /> پنل مدیریت</span>
           <h1>مدیریت Forma</h1>
@@ -131,7 +116,6 @@ export function AdminDashboard() {
         </div>
         <CreditPaymentAdmin />
         <p className="admin-footnote">هر دو عملیات در سرویس مربوطه ثبت می‌شوند و برای اجرا به نقش ADMIN معتبر نیاز دارند.</p>
-      </section>
-    </main>
+    </section>
   );
 }

@@ -34,13 +34,16 @@ import {
 } from '@/lib/api';
 import { ProjectWorkspace } from '@/components/workspace/project-workspace';
 import { CreditStoreWallet } from '@/components/credit-store-wallet';
+import { AdminDashboard } from '@/components/admin-dashboard';
 
 export function BuilderApp({
   projectId,
   authMode,
+  pageMode,
 }: {
   projectId?: string;
   authMode?: 'login' | 'register';
+  pageMode?: 'buyCredit' | 'admin';
 }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
@@ -424,12 +427,12 @@ export function BuilderApp({
           <ChevronDown size={15} />
         </div>
         <div className="side-label">فضای کاری</div>
-        <Link href="/dashboard" className="nav-item active">
+        <Link href="/dashboard" className={`nav-item${!projectId && !pageMode ? ' active' : ''}`}>
           <LayoutDashboard size={17} />
           نمای کلی
         </Link>
         {user.role === 'ADMIN' && (
-          <Link href="/admin" className="nav-item">
+          <Link href="/admin" className={`nav-item${pageMode === 'admin' ? ' active' : ''}`}>
             <ShieldCheck size={17} />
             مدیریت
           </Link>
@@ -475,12 +478,13 @@ export function BuilderApp({
           <div className="breadcrumb">
             <span>فضای کاری</span>
             <span className="slash">/</span>
-            <b>{project ? project.name : 'نمای کلی'}</b>
+            <b>{project ? project.name : pageMode === 'admin' ? 'مدیریت' : pageMode === 'buyCredit' ? 'افزایش اعتبار' : 'نمای کلی'}</b>
           </div>
           <div className="top-actions">
             <span className={`credit-topbar ${wallet.balance <= 0 ? 'credit-topbar-empty' : ''}`}>
               اعتبار: {wallet.balance.toLocaleString('fa-IR')}
             </span>
+            <Link className="topup-credit-button" href="/buyCredit"><Plus size={15} /> افزایش اعتبار</Link>
             <button className="help-button">
               <CircleHelp size={16} />
               مرکز راهنما
@@ -496,7 +500,15 @@ export function BuilderApp({
             </button>
           </div>
         )}
-        {projectId && project ? (
+        {pageMode === 'admin' ? <AdminDashboard /> : pageMode === 'buyCredit' ? (
+          <main className="buy-credit-page" dir="rtl">
+            <header className="buy-credit-header">
+              <h1>خرید اعتبار</h1>
+              <p>بستهٔ موردنظر خود را انتخاب کنید تا بتوانید تولید وب‌سایت را ادامه دهید.</p>
+            </header>
+            <CreditStoreWallet onBalance={updateWalletBalance} showPackages />
+          </main>
+        ) : projectId && project ? (
           <ProjectWorkspace
             project={project}
             jobs={jobs}

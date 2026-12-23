@@ -17,7 +17,7 @@
 .admin-header-actions { display: flex; align-items: center; gap: 20px; }
 .admin-back-link, .admin-logout { color: #686473; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 13px; }
 .admin-logout { border: 0; background: transparent; padding: 9px; cursor: pointer; }
-.admin-content { width: min(1120px, 90vw); margin: 0 auto; padding: 54px 0 36px; }
+.admin-content { width: min(1120px, calc(100% - 64px)); margin: 0 auto; padding: 36px 0; }
 .admin-welcome { margin-bottom: 30px; }
 .admin-kicker { color: #6958d0; display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; }
 .admin-welcome h1 { margin: 12px 0 8px; font-size: 32px; letter-spacing: -1px; }
@@ -40,7 +40,7 @@
 .admin-notice { color: #28643a; background: #eaf6ed; }
 .admin-error { color: #a23838; background: #fff0ef; }
 .admin-footnote { color: #898591; font-size: 12px; margin: 19px 2px 0; }
-.admin-loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 11px; color: #716d79; font-size: 13px; }
+.admin-loading { min-height: calc(100vh - 60px); display: flex; align-items: center; justify-content: center; gap: 11px; color: #716d79; font-size: 13px; }
 .admin-data-section { margin-top: 24px; }
 .admin-tabs, .admin-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .admin-tabs { border-bottom: 1px solid #eae8f0; margin-bottom: 16px; }

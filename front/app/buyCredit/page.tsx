@@ -1,5 +1,5 @@
-import { BuyCreditPage } from '@/components/buy-credit-page';
+import { BuilderApp } from '@/components/builder-app';
 
 export default function BuyCreditRoute() {
-  return <BuyCreditPage />;
+  return <BuilderApp pageMode="buyCredit" />;
 }

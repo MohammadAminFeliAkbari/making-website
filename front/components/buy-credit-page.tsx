@@ -11,7 +11,7 @@ export function BuyCreditPage() {
         <h1>خرید اعتبار</h1>
         <p>بستهٔ موردنظر خود را انتخاب کنید تا بتوانید تولید وب‌سایت را ادامه دهید.</p>
       </header>
-      <CreditStoreWallet onBalance={() => undefined} />
+      <CreditStoreWallet onBalance={() => undefined} showPackages />
     </main>
   );
 }
